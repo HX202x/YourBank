@@ -38,7 +38,7 @@ Für das Freigabegerät ein privates Browserfenster oder ein anderes Browserprof
 | Datenbank | PostgreSQL, Spring Data JPA und Flyway. Zeilensperren schützen vor konkurrierenden Buchungen. Auftrags-ID, Gegenbuchungen und Outbox-Eintrag gehören zur selben Datenbanktransaktion. |
 | Freigabe | Server-Sent Events benachrichtigen die separate Freigabeansicht. Die Ansicht lädt den gespeicherten Auftrag erneut. Die Freigabe bindet sich an genau diesen Auftrag. |
 | Ereignisse | Die transaktionale Outbox veröffentlicht bestätigte Buchungen auf `yourbank.payment.booked.v1`. Kafka-Zustellung erfolgt mindestens einmal. Nachgelagerte Systeme können anhand der Ereignis-ID deduplizieren. |
-| Betrieb | Docker Compose startet fünf Dienste. GitHub Actions enthält Backend-Tests, Frontend-Build und einen Container-Smoke-Test. |
+| Betrieb | Docker Compose startet fünf dauerhaft laufende Dienste und initialisiert das Kafka-Volume einmalig pro Stack-Start. GitHub Actions enthält Backend-Tests, Frontend-Build und einen Container-Smoke-Test. |
 
 Die Freigabe ist ein browserbasierter Simulator für den Push-TAN-Ablauf. Der Stack führt lokal Demo-Buchungen aus und bindet keine Banken, Zahlungsnetze, echten Push-Dienste oder Gerätebindungen an. Die Anlage ist für ein fiktives Privatkundenprofil eingerichtet. Der CSV-Export enthält die letzten bis zu 200 Buchungen des gewählten Kontos.
 

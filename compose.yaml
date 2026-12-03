@@ -20,8 +20,16 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  kafka-init:
+    image: apache/kafka:3.9.1
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec", "chown 1000:1000 /var/lib/yourbank-kafka"]
+    volumes:
+      - kafka-data:/var/lib/yourbank-kafka
   kafka:
     image: apache/kafka:3.9.1
+    depends_on:
+      kafka-init: {condition: service_completed_successfully}
     environment:
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
       KAFKA_NODE_ID: "1"
@@ -35,10 +43,10 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
-      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+      KAFKA_LOG_DIRS: /var/lib/yourbank-kafka
       KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
     volumes:
-      - kafka-data:/tmp/kraft-combined-logs
+      - kafka-data:/var/lib/yourbank-kafka
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list"]
       interval: 10s
