@@ -28,19 +28,31 @@ Für das Freigabegerät ein privates Browserfenster oder ein anderes Browserprof
 4. Den Auftrag zur Freigabe senden. Im separaten Freigabefenster erscheinen Empfänger, Betrag, IBAN und Verwendungszweck. Den Auftrag freigeben oder ablehnen. Offene Aufträge laufen nach drei Minuten ab.
 5. Unter „Aufträge“ und „Konten“ den neuen Status und die Buchung prüfen. Eine Umbuchung zwischen Girokonto und Tagesgeld erscheint mit Gegenbuchungen in beiden Konten.
 
-## Architektur
+## Wie die Technologien zusammenspielen
 
-| Bereich | Umsetzung |
-| --- | --- |
-| Web | React, Vite, Nginx. Responsive Kontenübersicht, Umsatzsuche, CSV-Export, Auftragsliste und Freigabeansicht. |
-| Zugriff | Spring Security mit Rollen für Kunden und Freigabegerät, CSRF-Schutz und BCrypt. Spring Session hält den Sitzungszustand in Redis. |
-| Zahlungslogik | Java 21 und Spring Boot. Cent-Beträge, deutsche IBAN-Prüfsumme, simulierte Empfängerüberprüfung, Tageslimit und Saldenprüfung bei Buchung. |
-| Datenbank | PostgreSQL, Spring Data JPA und Flyway. Zeilensperren schützen vor konkurrierenden Buchungen. Auftrags-ID, Gegenbuchungen und Outbox-Eintrag gehören zur selben Datenbanktransaktion. |
-| Freigabe | Server-Sent Events benachrichtigen die separate Freigabeansicht. Die Ansicht lädt den gespeicherten Auftrag erneut. Die Freigabe bindet sich an genau diesen Auftrag. |
-| Ereignisse | Die transaktionale Outbox veröffentlicht bestätigte Buchungen auf `yourbank.payment.booked.v1`. Kafka-Zustellung erfolgt mindestens einmal. Nachgelagerte Systeme können anhand der Ereignis-ID deduplizieren. |
-| Betrieb | Docker Compose startet fünf dauerhaft laufende Dienste und initialisiert das Kafka-Volume einmalig pro Stack-Start. GitHub Actions enthält Backend-Tests, Frontend-Build und einen Container-Smoke-Test. |
+Das Beispiel folgt einer Überweisung über 12,50 EUR. Der Auftrag bleibt bis zur Entscheidung im Freigabegerät offen. Erst die Freigabe führt zur Buchung.
 
-Die Freigabe ist ein browserbasierter Simulator für den Push-TAN-Ablauf. Der Stack führt lokal Demo-Buchungen aus und bindet keine Banken, Zahlungsnetze, echten Push-Dienste oder Gerätebindungen an. Die Anlage ist für ein fiktives Privatkundenprofil eingerichtet. Der CSV-Export enthält die letzten bis zu 200 Buchungen des gewählten Kontos.
+1. **Einloggen.** React lädt über `GET /api/session` den CSRF-Token und sendet die Anmeldedaten an `POST /api/login`. Spring Security prüft das BCrypt-geschützte Demo-Passwort und unterscheidet die Rollen `CUSTOMER` und `DEVICE`. Spring Session speichert den Sitzungszustand in Redis. Der Browser erhält ein HttpOnly-Sitzungscookie.
+2. **Überweisung erfassen.** React konvertiert `12,50` in 1.250 Cent. Die Spring-Boot-API prüft die IBAN und den Namen im fiktiven Empfängerverzeichnis. Beim Einreichen prüft die Java-Fachlogik außerdem Saldo und Tageslimit. Spring Data JPA speichert den Auftrag mit Status `PENDING` und einem eindeutigen Anforderungsschlüssel in PostgreSQL.
+3. **Auf einem separaten Zugang freigeben.** Nach dem Speichern benachrichtigt Spring Boot die Freigabeansicht per Server-Sent Events. Die React-Ansicht lädt daraufhin die Auftragsdaten über ihre eigene, rollenbeschränkte API. Die Entscheidung gilt nur für die angezeigte Auftrags-ID. Aufträge laufen nach drei Minuten ab. Dies ist eine **Push-TAN-Simulation im Browser** für ein fiktives Kundenprofil. Externe Push-Dienste, Gerätebindung und Banknetze sind außerhalb des Demo-Umfangs.
+4. **Buchen und Ereignis veröffentlichen.** Bei der Freigabe sperrt PostgreSQL den Auftrag und die betroffenen Konten. Der Dienst prüft Saldo und Tageslimit erneut. Kontostand, Umsatz, Auftragsstatus und Outbox-Eintrag werden gemeinsam in einer Datenbanktransaktion geschrieben. Eine wiederholte Freigabe bucht den Auftrag kein zweites Mal. Ein Hintergrundjob sendet das Ereignis an Kafka (`yourbank.payment.booked.v1`). Er markiert den Outbox-Eintrag erst nach Bestätigung durch Kafka als veröffentlicht. Bei einem Wiederholungsversuch kann Kafka dasselbe Ereignis erneut erhalten. Seine Ereignis-ID ermöglicht die Deduplizierung.
+
+### Einstiegspunkte im Code
+
+| Technologie | Aufgabe in YourBank | Einstiegspunkt |
+| --- | --- | --- |
+| **React und Vite** | Konten, Umsatzsuche, Auftragsformular und Freigabeansicht. Die Browser-App ruft die HTTP-API mit `fetch` auf. | [main.jsx](frontend/src/main.jsx) |
+| **Java 21 und Spring Boot** | HTTP-Endpunkte, IBAN- und Betragsprüfung und transaktionale Zahlungslogik. Geldbeträge werden als ganze Cent verarbeitet. | [BankApi.java](src/main/java/de/yourbank/BankApi.java), [PaymentService.java](src/main/java/de/yourbank/PaymentService.java) |
+| **Spring Security und Redis** | Anmeldungen, getrennte Rollen, CSRF-Schutz und Redis-gestützte HTTP-Sitzungen. | [SecurityConfig.java](src/main/java/de/yourbank/SecurityConfig.java), [application.yml](src/main/resources/application.yml) |
+| **Spring Data JPA, PostgreSQL und Flyway** | Repositories lesen Aufträge und Umsätze. Zeilensperren schützen vor konkurrierenden Buchungen. Flyway legt das Schema und die Demodaten an. | [BankRepositories.java](src/main/java/de/yourbank/BankRepositories.java), [SQL-Migration](src/main/resources/db/migration/V1__banking.sql) |
+| **Push-TAN-Simulation** | Server-Sent Events melden einen offenen Auftrag. Die separate Freigabeansicht lädt den Auftrag und sendet die Entscheidung. | [ApprovalNotifications.java](src/main/java/de/yourbank/ApprovalNotifications.java), [BankApi.java](src/main/java/de/yourbank/BankApi.java) |
+| **Apache Kafka** | Der Outbox-Publisher überträgt bestätigte Buchungen asynchron. Ein Kafka-Ausfall verzögert die Veröffentlichung, während die Buchung in PostgreSQL erhalten bleibt. | [OutboxPublisher.java](src/main/java/de/yourbank/OutboxPublisher.java) |
+| **JUnit, Mockito und Testcontainers** | JUnit prüft IBAN und Empfängerstatus. Mockito isoliert die Buchungsregeln von Repositories und Datenbankzugriffen. Testcontainers startet PostgreSQL und Redis. Der Integrationstest prüft zwei gleichzeitige Freigaben, zwei Gegenbuchungen und genau einen Outbox-Eintrag. | [PaymentRulesTest.java](src/test/java/de/yourbank/PaymentRulesTest.java), [PaymentServiceTest.java](src/test/java/de/yourbank/PaymentServiceTest.java), [BankingIntegrationTest.java](src/test/java/de/yourbank/BankingIntegrationTest.java) |
+| **Docker und Docker Compose** | Dockerfiles bauen die Frontend- und Backend-Images. Compose startet die Anwendung mit PostgreSQL, Redis und Kafka. Nginx liefert React aus und leitet API-Aufrufe weiter. | [Backend-Dockerfile](Dockerfile), [Frontend-Dockerfile](frontend/Dockerfile), [Compose](compose.yaml) |
+| **Swagger UI und OpenAPI** | Springdoc erzeugt die API-Beschreibung aus den Spring-MVC-Endpunkten. Nach dem Start zeigt Swagger UI die verfügbaren Routen und Datenstrukturen. Die Banking- und Freigabe-Endpunkte bleiben rollen- und CSRF-geschützt. | [Swagger UI](http://127.0.0.1:8090/swagger-ui/index.html), [OpenAPI-JSON](http://127.0.0.1:8090/v3/api-docs) |
+| **GitHub Actions** | Prüft das Backend, baut React und führt einen HTTP-Smoke-Test samt Kafka-Nachweis im Compose-Stack aus. Nach erfolgreicher Prüfung veröffentlicht ein Push auf `main` beide Images in GHCR. | [CI/CD-Workflow](.github/workflows/ci.yml), [smoke.py](smoke.py) |
+
+Der Java-Quellcode liegt unter `src/main/java`, da das Repository-Wurzelverzeichnis das Maven-Backend enthält. Das React-Projekt liegt unter `frontend/`. Der CSV-Export enthält bis zu 200 aktuelle Buchungen des gewählten Kontos.
 
 ## Tests
 
