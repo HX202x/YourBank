@@ -1,5 +1,7 @@
 # YourBank · Online-Banking und simulierte Zahlungsfreigabe
 
+[![YourBank CI/CD](https://github.com/HX202x/yourbank/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/HX202x/yourbank/actions/workflows/ci.yml)
+
 Ein deutschsprachiges Full-Stack-Portfolio für das Privatkundengeschäft. Das Projekt bildet Girokonto, Tagesgeld, SEPA-Demoaufträge und Freigabe auf einem separaten Zugang ab. Alle Buchungen laufen lokal mit fiktiven Daten.
 
 ## Start
