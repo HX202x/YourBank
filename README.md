@@ -72,11 +72,3 @@ $env:IMAGE_PREFIX = 'ghcr.io/mein-konto/yourbank'
 $env:IMAGE_TAG = '<vollständiger Commit-Hash>'
 docker compose -f compose.yaml -f compose.release.yaml up -d --no-build --pull always
 ```
-
-## Bezug zum deutschen Zahlungsverkehr
-
-Die öffentlich dokumentierte Empfängerüberprüfung sowie die separate Auftragsfreigabe per pushTAN dienen als fachliche Orientierung. Das Portfolio verwendet eine eigene Oberfläche und unabhängige Implementierung. Finanz Informatik beschreibt die Echtzeitüberweisung als Teil des Zahlungsverkehrs im OSPlus-Umfeld.
-
-- [Sparkasse · Empfängerüberprüfung bei Überweisungen](https://www.sparkasse.de/pk/produkte/konten-und-karten/banking/ueberweisung/echtzeit-ueberweisung/gesetzliche-aenderungen-ueberweisungen.html)
-- [Sparkasse · TAN-Verfahren](https://www.sparkasse.de/fk/produkte/konto-und-zahlungsverkehr/electronic-banking/tan-verfahren.html)
-- [Finanz Informatik · Echtzeitüberweisung in OSPlus](https://www.f-i.de/content/download/26106/345520/file/30_ITM_0118_gesamt.pdf#page=23)
