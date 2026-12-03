@@ -1,0 +1,20 @@
+FROM node:22-alpine AS frontend
+WORKDIR /app
+COPY frontend/package.json ./
+RUN npm install
+COPY frontend/ .
+RUN npm run build
+
+FROM maven:3.9.9-eclipse-temurin-21 AS backend
+WORKDIR /app
+COPY pom.xml .
+COPY src src
+COPY --from=frontend /app/dist/ ./src/main/resources/static/
+RUN mvn -B -DskipTests package
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=backend /app/target/yourbank-2.0.0.jar /app/yourbank.jar
+USER 10001
+EXPOSE 10000
+ENTRYPOINT ["/bin/sh", "-ec", "export DB_URL=jdbc:postgresql://${RENDER_DATABASE_URL##*@}; exec java -jar /app/yourbank.jar"]

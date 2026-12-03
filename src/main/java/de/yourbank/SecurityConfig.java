@@ -26,7 +26,8 @@ class SecurityConfig {
     SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http
             .authorizeHttpRequests(requests -> requests
-                .requestMatchers("/api/session", "/api/login", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                .requestMatchers("/", "/freigabe", "/index.html", "/assets/**", "/healthz",
+                    "/api/session", "/api/login", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/api/device/**").hasRole("DEVICE")
                 .requestMatchers("/api/banking/**").hasRole("CUSTOMER")
                 .anyRequest().denyAll())
