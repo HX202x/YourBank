@@ -8,6 +8,16 @@ const money = cents => euro.format(cents / 100);
 const accountLabel = id => id === 'savings' ? 'Tagesgeld' : 'Girokonto';
 const demoCards = { girocard: 'Demo-Girocard', debit: 'Virtuelle Demo-Debitkarte' };
 const passwordHint = 'Mindestens 12 Zeichen mit Groß- und Kleinbuchstaben, einer Ziffer und einem Sonderzeichen.';
+const passwordStrengthLabels = ['Noch kein Passwort', 'Schwach', 'Mittel', 'Stark'];
+
+function passwordStrength(password) {
+  if (!password) return 0;
+  const length = Array.from(password).length;
+  if (length < 12 || !/\p{Uppercase}/u.test(password) || !/\p{Lowercase}/u.test(password)
+    || !/\p{Nd}/u.test(password) || !/[\p{P}\p{S}]/u.test(password)
+    || new TextEncoder().encode(password).length > 72) return 1;
+  return length >= 16 ? 3 : 2;
+}
 const statusLabel = { PENDING: 'Ausstehend', BOOKED: 'Gebucht', REJECTED: 'Abgelehnt', EXPIRED: 'Abgelaufen' };
 const payeeLabel = { MATCH: 'Name und IBAN stimmen überein.', CLOSE_MATCH: 'Der Name weicht geringfügig ab.',
   NO_MATCH: 'Name und IBAN stimmen nicht überein.', UNAVAILABLE: 'Empfängerüberprüfung derzeit nicht möglich.',
@@ -38,15 +48,16 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [registering, setRegistering] = useState(false);
+  const [strength, setStrength] = useState(0);
   async function load() { setSession(await api('/api/session')); }
   useEffect(() => { load().catch(e => setError(e.message)); }, []);
 
   async function login(event) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget));
-    if (registering && (Array.from(form.password).length < 12 || !/\p{Uppercase}/u.test(form.password)
-      || !/\p{Lowercase}/u.test(form.password) || !/\p{Nd}/u.test(form.password) || !/[\p{P}\p{S}]/u.test(form.password))) {
-      setError(passwordHint);
+    if (registering && passwordStrength(form.password) < 2) {
+      setError(new TextEncoder().encode(form.password).length > 72
+        ? 'Das Passwort darf höchstens 72 UTF-8-Bytes lang sein.' : passwordHint);
       return;
     }
     setShowPassword(false);
@@ -56,6 +67,7 @@ function App() {
       if (registering) {
         await post('/api/register', session, form);
         setRegistering(false);
+        setStrength(0);
       }
       await post('/api/login', session, form, true);
       await load();
@@ -103,7 +115,8 @@ function App() {
                     <input id="login-password" name="password" type={showPassword ? 'text' : 'password'}
                       required autoComplete={registering ? 'new-password' : 'current-password'}
                       minLength={registering ? 12 : undefined} spellCheck={false} autoCapitalize="none"
-                      aria-describedby={registering ? 'registration-password-hint' : undefined}/>
+                      aria-describedby={registering ? 'registration-password-hint password-strength-label' : undefined}
+                      onChange={registering ? event => setStrength(passwordStrength(event.target.value)) : undefined}/>
                     <button type="button" className="password-toggle" aria-controls="login-password"
                       aria-label={showPassword ? 'Passwort ausblenden' : 'Passwort anzeigen'}
                       onClick={() => setShowPassword(visible => !visible)}>
@@ -116,11 +129,18 @@ function App() {
                     </button>
                   </div>
                 </div>
-                {registering && <small id="registration-password-hint">{passwordHint}</small>}
+                {registering && <div className="password-strength" data-strength={strength}>
+                  <span id="password-strength-label" aria-live="polite">
+                    Passwortstärke · {passwordStrengthLabels[strength]}
+                  </span>
+                  <div className="password-strength-bar" aria-hidden="true"><span/></div>
+                  <small id="registration-password-hint">{passwordHint}</small>
+                </div>}
                 <button disabled={!session || busy}>{registering ? 'Registrieren und anmelden' : 'Anmelden'}</button>
                 <button type="button" className="secondary" disabled={busy} onClick={() => {
                   setError('');
                   setShowPassword(false);
+                  setStrength(0);
                   setRegistering(current => !current);
                 }}>{registering ? 'Zur Anmeldung' : 'Demokonto erstellen'}</button>
               </form>}
