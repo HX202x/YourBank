@@ -8,11 +8,11 @@ YourBank is a full-stack retail banking portfolio project with a German-language
 
 ## Live demo on Render
 
-| Entry point | Username | Password setting in Render |
+| Entry point | Username | Demo password |
 | --- | --- | --- |
-| [Online banking](https://yourbank-demo.onrender.com/) | `mara.klein` | `BANK_PASSWORD` |
+| [Online banking](https://yourbank-demo.onrender.com/) | `mara.klein` | `IEiqpVzjFiUii8kgOzCaHhkxquG4wsddFrZ394hXUFY=` |
 
-Choose **Demokonto erstellen** (create demo account) on the login page. Use at least 12 characters with uppercase and lowercase letters, a digit, and a special character. After signing in, choose a simulated bank card. Both accounts start at €0.00. To try a transfer with fictional funds, ask the owner for the password of the existing `mara.klein` demo account. The free web service may take a moment to wake up after inactivity.
+Choose **Demokonto erstellen** (create demo account) on the login page. Use at least 12 characters with uppercase and lowercase letters, a digit, and a special character. After signing in, choose a simulated bank card. Both accounts start at €0.00. To try a transfer with fictional funds, use the shared `mara.klein` demo account above. The free web service may take a moment to wake up after inactivity.
 
 ### Try a transfer
 
