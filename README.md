@@ -6,7 +6,7 @@
 
 **Live-Demo auf Render:** [Online-Banking](https://yourbank-demo.onrender.com/)
 
-**Öffentlicher Demo-Zugang:** Benutzername `mara.klein` · Passwort `IEiqpVzjFiUii8kgOzCaHhkxquG4wsddFrZ394hXUFY`
+**Öffentlicher Demo-Zugang:** Benutzername `mara.klein` · Passwort `IEiqpVzjFiUii8kgOzCaHhkxquG4wsddFrZ394hXUFY=`
 
 Ein deutschsprachiges Full-Stack-Portfolio für das Privatkundengeschäft. Das Projekt bildet Girokonto, Tagesgeld, SEPA-Demoaufträge mit Bestätigung im Online-Banking ab. Alle Buchungen verwenden fiktive Daten.
 
