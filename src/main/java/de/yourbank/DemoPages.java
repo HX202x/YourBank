@@ -8,9 +8,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Profile("render")
 @Controller
 class DemoPages {
-    @GetMapping({"/", "/freigabe"})
+    @GetMapping("/")
     String demo() {
         return "forward:/index.html";
+    }
+
+    @GetMapping("/freigabe")
+    String oldApprovalPage() {
+        return "redirect:/";
     }
 
     @GetMapping("/healthz")

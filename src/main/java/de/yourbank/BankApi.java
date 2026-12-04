@@ -3,32 +3,26 @@ package de.yourbank;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequestMapping("/api")
 class BankApi {
     private final PaymentService payments;
-    private final ApprovalNotifications notifications;
     private final DemoCustomers customers;
 
-    BankApi(PaymentService payments, ApprovalNotifications notifications, DemoCustomers customers) {
+    BankApi(PaymentService payments, DemoCustomers customers) {
         this.payments = payments;
-        this.notifications = notifications;
         this.customers = customers;
     }
 
-    record SessionView(String role, String csrfHeader, String csrfToken, String username, boolean ownApproval) {}
+    record SessionView(String role, String csrfHeader, String csrfToken, String username) {}
     record PayeeRequest(String iban, String recipient) {}
-    record Decision(Boolean approved) {}
     record Registration(String username, String password) {}
 
     @GetMapping("/session")
@@ -39,8 +33,7 @@ class BankApi {
             role = authentication.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "");
             username = authentication.getName();
         }
-        return new SessionView(role, csrf.getHeaderName(), csrf.getToken(), username,
-            "CUSTOMER".equals(role) && !DemoCustomers.DEMO.equals(username));
+        return new SessionView(role, csrf.getHeaderName(), csrf.getToken(), username);
     }
 
     @PostMapping("/register")
@@ -77,36 +70,13 @@ class BankApi {
     }
 
     @PostMapping("/banking/orders")
-    PaymentService.PaymentView prepare(Authentication auth, @RequestBody PaymentService.Draft draft) {
-        return payments.prepare(auth.getName(), draft);
+    PaymentService.PaymentView submit(Authentication auth, @RequestBody PaymentService.Draft draft) {
+        return payments.submit(auth.getName(), draft);
     }
 
     @GetMapping("/banking/orders")
     List<PaymentService.PaymentView> orders(Authentication auth) {
-        return payments.orders(auth.getName(), false);
-    }
-
-    @GetMapping("/device/orders")
-    List<PaymentService.PaymentView> approvals(Authentication auth) {
-        return payments.orders(approvalCustomer(auth), true);
-    }
-
-    @GetMapping(value = "/device/events", produces = "text/event-stream")
-    SseEmitter deviceEvents(Authentication auth) {
-        return notifications.subscribe(approvalCustomer(auth));
-    }
-
-    @PostMapping("/device/orders/{id}/decision")
-    PaymentService.PaymentView decide(Authentication auth, @PathVariable UUID id, @RequestBody Decision request) {
-        if (request.approved() == null) throw new BankException("Bitte wählen Sie eine Entscheidung.");
-        return payments.decide(approvalCustomer(auth), id, request.approved());
-    }
-
-    private static String approvalCustomer(Authentication auth) {
-        String username = auth.getName();
-        if (DemoCustomers.DEVICE.equals(username)) return DemoCustomers.DEMO;
-        if (DemoCustomers.DEMO.equals(username)) throw new AccessDeniedException("Separater Freigabezugang erforderlich.");
-        return username;
+        return payments.orders(auth.getName());
     }
 
     @ExceptionHandler(BankException.class)

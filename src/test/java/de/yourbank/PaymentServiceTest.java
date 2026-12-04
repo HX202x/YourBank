@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 class PaymentServiceTest {
@@ -17,14 +16,14 @@ class PaymentServiceTest {
     private final Bookings bookings = mock(Bookings.class);
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final PaymentService service = new PaymentService(accounts, payments, bookings, jdbc,
-        new ObjectMapper(), mock(ApplicationEventPublisher.class));
+        new ObjectMapper());
 
     @Test
     void repeatedApprovalDoesNotRebook() {
         Payment payment = payment(PaymentStatus.BOOKED);
         when(payments.lockById(payment.id, DemoCustomers.DEMO)).thenReturn(Optional.of(payment));
 
-        assertEquals("BOOKED", service.decide(DemoCustomers.DEMO, payment.id, true).status());
+        assertEquals("BOOKED", service.book(DemoCustomers.DEMO, payment.id).status());
         verifyNoInteractions(accounts, bookings, jdbc);
     }
 
@@ -35,12 +34,12 @@ class PaymentServiceTest {
         when(payments.lockById(payment.id, DemoCustomers.DEMO)).thenReturn(Optional.of(payment));
         when(accounts.lockInOrder(List.of("giro"))).thenReturn(List.of());
 
-        assertEquals("EXPIRED", service.decide(DemoCustomers.DEMO, payment.id, true).status());
+        assertEquals("EXPIRED", service.book(DemoCustomers.DEMO, payment.id).status());
         verifyNoInteractions(bookings, jdbc);
     }
 
     @Test
-    void rechecksBalanceWhenTheDeviceApproves() {
+    void rechecksBalanceBeforeBooking() {
         Payment payment = payment(PaymentStatus.PENDING);
         when(payments.lockById(payment.id, DemoCustomers.DEMO)).thenReturn(Optional.of(payment));
         Account account = new Account();
@@ -48,7 +47,7 @@ class PaymentServiceTest {
         account.balance = 1999;
         when(accounts.lockInOrder(List.of("giro"))).thenReturn(List.of(account));
 
-        assertThrows(BankException.class, () -> service.decide(DemoCustomers.DEMO, payment.id, true));
+        assertThrows(BankException.class, () -> service.book(DemoCustomers.DEMO, payment.id));
         assertEquals(1999L, account.balance);
         verifyNoInteractions(bookings, jdbc);
     }

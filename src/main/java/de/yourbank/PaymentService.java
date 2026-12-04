@@ -12,7 +12,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,16 +25,13 @@ class PaymentService {
     private final Bookings bookings;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
-    private final ApplicationEventPublisher events;
 
-    PaymentService(Accounts accounts, Payments payments, Bookings bookings, JdbcTemplate jdbc, ObjectMapper json,
-                   ApplicationEventPublisher events) {
+    PaymentService(Accounts accounts, Payments payments, Bookings bookings, JdbcTemplate jdbc, ObjectMapper json) {
         this.accounts = accounts;
         this.payments = payments;
         this.bookings = bookings;
         this.jdbc = jdbc;
         this.json = json;
-        this.events = events;
     }
 
     record Draft(UUID requestKey, String from, String to, String recipient, String iban,
@@ -70,11 +66,15 @@ class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    List<PaymentView> orders(String customer, boolean device) {
+    List<PaymentView> orders(String customer) {
         Instant now = Instant.now();
-        var rows = device ? payments.findTop50ByCustomerAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(customer, PaymentStatus.PENDING, now)
-            : payments.findTop50ByCustomerOrderByCreatedAtDesc(customer);
+        var rows = payments.findTop50ByCustomerOrderByCreatedAtDesc(customer);
         return rows.stream().map(row -> view(row, now)).toList();
+    }
+
+    @Transactional
+    PaymentView submit(String customer, Draft draft) {
+        return book(customer, prepare(customer, draft).id());
     }
 
     @Transactional
@@ -133,18 +133,13 @@ class PaymentService {
         payment.createdAt = now;
         payment.expiresAt = now.plusSeconds(180);
         Payment saved = payments.save(payment);
-        events.publishEvent(new ApprovalNotifications.OrderReady(customer));
         return view(saved, now);
     }
 
     @Transactional
-    PaymentView decide(String customer, UUID id, boolean approved) {
+    PaymentView book(String customer, UUID id) {
         Payment payment = payments.lockById(id, customer).orElseThrow(() -> new BankException("Auftrag nicht gefunden."));
         if (payment.status != PaymentStatus.PENDING) return view(payment, Instant.now());
-        if (!approved) {
-            payment.status = payment.expiresAt.isAfter(Instant.now()) ? PaymentStatus.REJECTED : PaymentStatus.EXPIRED;
-            return view(payment, Instant.now());
-        }
         List<Account> locked = accounts.lockInOrder(payment.targetAccount == null
             ? List.of(payment.sourceAccount) : List.of(payment.sourceAccount, payment.targetAccount));
         Instant now = Instant.now();

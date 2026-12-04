@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class DemoCustomers {
     static final String DEMO = "mara.klein";
-    static final String DEVICE = "freigabe";
     private final JdbcTemplate jdbc;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
@@ -35,7 +34,7 @@ class DemoCustomers {
     @Transactional
     public void register(String input, String password) {
         String username = normalize(input);
-        if (!username.matches("[a-z0-9][a-z0-9._-]{2,19}") || DEMO.equals(username) || DEVICE.equals(username)) {
+        if (!username.matches("[a-z0-9][a-z0-9._-]{2,19}") || DEMO.equals(username)) {
             throw new BankException("Wählen Sie einen freien Anmeldenamen mit 3 bis 20 Zeichen.");
         }
         if (password == null || password.length() < 12 || password.getBytes(StandardCharsets.UTF_8).length > 72) {

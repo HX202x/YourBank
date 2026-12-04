@@ -32,4 +32,3 @@ server:
 yourbank:
   kafka-enabled: true
   bank-password: ${BANK_PASSWORD:demo-banking-2026}
-  device-password: ${DEVICE_PASSWORD:demo-device-2026}

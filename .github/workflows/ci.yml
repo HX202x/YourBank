@@ -49,7 +49,6 @@ jobs:
           curl --fail --retry 30 --retry-all-errors --retry-delay 3 "$base/healthz"
           curl --fail --silent "$base/" | grep -oE '/assets/[^"]+\.js' > render-assets.txt
           curl --fail --silent --output /dev/null "$base$(head -n1 render-assets.txt)"
-          curl --fail --silent "$base/freigabe" | grep 'id="root"'
           curl --fail --silent "$base/api/session" | grep 'csrfToken'
       - if: failure()
         run: docker compose logs --no-color

@@ -32,8 +32,6 @@ services:
           property: connectionString
       - key: BANK_PASSWORD
         generateValue: true
-      - key: DEVICE_PASSWORD
-        generateValue: true
   - type: keyvalue
     name: yourbank-demo-sessions
     plan: free

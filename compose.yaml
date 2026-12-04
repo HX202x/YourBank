@@ -60,7 +60,6 @@ services:
       REDIS_HOST: redis
       KAFKA_SERVERS: kafka:9092
       BANK_PASSWORD: ${BANK_PASSWORD:-demo-banking-2026}
-      DEVICE_PASSWORD: ${DEVICE_PASSWORD:-demo-device-2026}
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}

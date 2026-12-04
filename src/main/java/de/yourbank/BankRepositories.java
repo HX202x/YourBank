@@ -20,7 +20,6 @@ interface Accounts extends JpaRepository<Account, String> {
 interface Payments extends JpaRepository<Payment, UUID> {
     Optional<Payment> findByCustomerAndRequestKey(String customer, UUID requestKey);
     List<Payment> findTop50ByCustomerOrderByCreatedAtDesc(String customer);
-    List<Payment> findTop50ByCustomerAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(String customer, PaymentStatus status, Instant now);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Payment p where p.id = :id and p.customer = :customer")

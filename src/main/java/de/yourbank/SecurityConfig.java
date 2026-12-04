@@ -13,15 +13,12 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 class SecurityConfig {
     @Bean
-    UserDetailsService demoUsers(DemoCustomers customers, @Value("${yourbank.bank-password}") String bankPassword,
-                                 @Value("${yourbank.device-password}") String devicePassword) {
+    UserDetailsService demoUsers(DemoCustomers customers, @Value("${yourbank.bank-password}") String bankPassword) {
         var encoder = new BCryptPasswordEncoder();
         var demo = User.withUsername(DemoCustomers.DEMO).password("{bcrypt}" + encoder.encode(bankPassword)).roles("CUSTOMER").build();
-        var device = User.withUsername(DemoCustomers.DEVICE).password("{bcrypt}" + encoder.encode(devicePassword)).roles("DEVICE").build();
         return input -> {
             String username = DemoCustomers.normalize(input);
             if (DemoCustomers.DEMO.equals(username)) return User.withUserDetails(demo).build();
-            if (DemoCustomers.DEVICE.equals(username)) return User.withUserDetails(device).build();
             String hash = customers.passwordHash(username);
             if (hash == null) throw new UsernameNotFoundException("Unbekannter Anmeldename.");
             return User.withUsername(username).password(hash).roles("CUSTOMER").build();
@@ -34,7 +31,6 @@ class SecurityConfig {
             .authorizeHttpRequests(requests -> requests
                 .requestMatchers("/", "/freigabe", "/index.html", "/assets/**", "/healthz",
                     "/api/session", "/api/login", "/api/register", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                .requestMatchers("/api/device/**").hasAnyRole("DEVICE", "CUSTOMER")
                 .requestMatchers("/api/banking/**").hasRole("CUSTOMER")
                 .anyRequest().denyAll())
             .formLogin(login -> login.loginProcessingUrl("/api/login")

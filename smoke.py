@@ -43,13 +43,10 @@ class Client:
         assert self.session()["role"] == role
 
 
-bank, device = Client(), Client()
+bank = Client()
 assert b"YourBank" in bank.send("/")
 bank.send("/api/banking/dashboard", expected=401)
 bank.login("mara.klein", "demo-banking-2026", "CUSTOMER")
-device.login("freigabe", "demo-device-2026", "DEVICE")
-bank.send("/api/device/orders", expected=403)
-device.send("/api/banking/dashboard", expected=403)
 before = bank.send("/api/banking/dashboard")
 assert before["accounts"][0]["id"] == "giro"
 result = bank.send("/api/banking/payee-check", {"iban": "DE89 3704 0044 0532 0130 00", "recipient": "Lina Becker"})
@@ -59,16 +56,12 @@ draft = {
     "iban": "DE89370400440532013000", "reference": "CI Test", "cents": 1250,
 }
 order = bank.send("/api/banking/orders", draft)
-assert order["status"] == "PENDING"
+assert order["status"] == "BOOKED"
 assert bank.send("/api/banking/orders", draft)["id"] == order["id"]
-assert any(item["id"] == order["id"] for item in device.send("/api/device/orders"))
-decision = "/api/device/orders/" + order["id"] + "/decision"
-assert device.send(decision, {"approved": True})["status"] == "BOOKED"
-assert device.send(decision, {"approved": True})["status"] == "BOOKED"
 after = bank.send("/api/banking/dashboard")
 assert before["accounts"][0]["balance"] - after["accounts"][0]["balance"] == 1250
 assert b"CI Test" in bank.send("/api/banking/accounts/giro/export")
-print("OK: session, role isolation, payee check, approval, idempotency, ledger and export")
+print("OK: session, payee check, booking, idempotency, ledger and export")
 
 
 def register_customer():
@@ -88,15 +81,10 @@ first_before = first.send("/api/banking/dashboard")
 second_before = second.send("/api/banking/dashboard")
 assert first.send("/api/banking/orders") == []
 registration_order = first.send("/api/banking/orders", {**draft, "reference": "Registration smoke test"})
-assert first.send("/api/device/orders")[0]["id"] == registration_order["id"]
+assert registration_order["status"] == "BOOKED"
+assert first.send("/api/banking/orders")[0]["id"] == registration_order["id"]
 assert second.send("/api/banking/orders") == []
-assert second.send("/api/device/orders") == []
-assert not any(item["id"] == registration_order["id"] for item in device.send("/api/device/orders"))
-registration_decision = "/api/device/orders/" + registration_order["id"] + "/decision"
-second.send(registration_decision, {"approved": True}, expected=400)
-device.send(registration_decision, {"approved": True}, expected=400)
-assert first.send(registration_decision, {"approved": True})["status"] == "BOOKED"
 assert first.send("/api/banking/dashboard")["accounts"][0]["balance"] == first_before["accounts"][0]["balance"] - 1250
 assert second.send("/api/banking/dashboard") == second_before
 assert b"Registration smoke test" not in second.send("/api/banking/accounts/giro/export")
-print("OK: registration, duplicate rejection, customer isolation and personal demo approval")
+print("OK: registration, duplicate rejection, customer isolation and online booking")

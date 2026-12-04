@@ -6,7 +6,7 @@ const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR'
 const date = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' });
 const money = cents => euro.format(cents / 100);
 const accountLabel = id => id === 'savings' ? 'Tagesgeld' : 'Girokonto';
-const statusLabel = { PENDING: 'Freigabe ausstehend', BOOKED: 'Gebucht', REJECTED: 'Abgelehnt', EXPIRED: 'Abgelaufen' };
+const statusLabel = { PENDING: 'Ausstehend', BOOKED: 'Gebucht', REJECTED: 'Abgelehnt', EXPIRED: 'Abgelaufen' };
 const payeeLabel = { MATCH: 'Name und IBAN stimmen überein.', CLOSE_MATCH: 'Der Name weicht geringfügig ab.',
   NO_MATCH: 'Name und IBAN stimmen nicht überein.', UNAVAILABLE: 'Empfängerüberprüfung derzeit nicht möglich.',
   INTERNAL: 'Umbuchung zwischen eigenen Konten.' };
@@ -31,7 +31,6 @@ function post(url, session, data, form = false) {
 }
 
 function App() {
-  const device = location.pathname === '/freigabe';
   const [session, setSession] = useState();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -65,26 +64,25 @@ function App() {
     } catch (e) { setError(e.message); }
   }
 
-  const signedIn = device ? session?.role === 'DEVICE' || session?.ownApproval : session?.role === 'CUSTOMER';
+  const signedIn = session?.role === 'CUSTOMER';
   return <>
     <header><div className="shell bar">
       <a className="brand" href="/">Your<span>Bank</span></a>
-      <span className="product">{device ? 'Freigabegerät' : 'Online-Banking'}</span>
+      <span className="product">Online-Banking</span>
       {session?.role && <button className="secondary" onClick={logout}>Abmelden</button>}
     </div></header>
     <main className="shell">
       {error && <p className="message warning" role="alert">{error}</p>}
-      {signedIn ? (device ? <Device session={session}/> : <Banking session={session}/>) :
+      {signedIn ? <Banking session={session}/> :
         <section className="login">
           <div className="login-hero">
             <p className="eyebrow">YOURBANK DEMO</p>
-            <h1>{device ? 'Aufträge prüfen und freigeben.' : 'Ihre Finanzen im Überblick.'}</h1>
-            <p>{device ? 'Eigenständiger Zugang für die simulierte Zahlungsfreigabe.'
-              : 'Girokonto, Tagesgeld und Zahlungsverkehr in einem Zugang.'}</p>
+            <h1>Ihre Finanzen im Überblick.</h1>
+            <p>Girokonto, Tagesgeld und Zahlungsverkehr in einem Zugang.</p>
           </div>
           <div className="panel signin">
-            <h2>{device ? 'Freigabegerät anmelden' : registering ? 'Demokonto erstellen' : 'Zum Online-Banking'}</h2>
-            {session?.role ? <p>Melden Sie sich ab oder öffnen Sie diesen Zugang in einem separaten Browserprofil.</p> :
+            <h2>{registering ? 'Demokonto erstellen' : 'Zum Online-Banking'}</h2>
+            {session?.role ? <p>Melden Sie sich ab, um sich mit einem Kundenkonto anzumelden.</p> :
               <form key={registering ? 'register' : 'login'} onSubmit={login}>
                 {registering && <p className="muted">Verwenden Sie einen erfundenen Anmeldenamen und ein eigenes Demo-Passwort.</p>}
                 <label>Anmeldename
@@ -113,11 +111,11 @@ function App() {
                 </div>
                 {registering && <small id="registration-password-hint">Mindestens 12 Zeichen.</small>}
                 <button disabled={!session || busy}>{registering ? 'Registrieren und anmelden' : 'Anmelden'}</button>
-                {!device && <button type="button" className="secondary" disabled={busy} onClick={() => {
+                <button type="button" className="secondary" disabled={busy} onClick={() => {
                   setError('');
                   setShowPassword(false);
                   setRegistering(current => !current);
-                }}>{registering ? 'Zur Anmeldung' : 'Demokonto erstellen'}</button>}
+                }}>{registering ? 'Zur Anmeldung' : 'Demokonto erstellen'}</button>
               </form>}
           </div>
         </section>}
@@ -160,7 +158,7 @@ function Banking({ session }) {
 
   return <>
     <div className="heading">
-      <div><p className="eyebrow">PRIVATKUNDEN</p><h1>Hallo, {session.ownApproval ? session.username : 'Mara'}.</h1></div>
+      <div><p className="eyebrow">PRIVATKUNDEN</p><h1>Hallo, {session.username === 'mara.klein' ? 'Mara' : session.username}.</h1></div>
       <button onClick={() => setTab('Überweisen')}>Überweisung starten ↗</button>
     </div>
     <nav aria-label="Banking" className="tabs">
@@ -200,11 +198,10 @@ function Banking({ session }) {
     </>}
     {tab === 'Überweisen' && <OrderForm session={session} remaining={dashboard?.remainingLimit} onSent={() => {
       setTab('Aufträge');
-      setNotice(session.ownApproval ? 'Auftrag eingereicht. Öffnen Sie das Freigabegerät.'
-        : 'Auftrag eingereicht. Öffnen Sie das Freigabegerät in einem separaten Browserprofil.');
+      setNotice('Die Überweisung wurde gebucht.');
     }}/>}
     {tab === 'Aufträge' && <section className="panel">
-      <div className="heading compact"><h2>Zahlungsaufträge</h2><a href="/freigabe" target="_blank" rel="noreferrer">Freigabegerät öffnen ↗</a></div>
+      <div className="heading compact"><h2>Zahlungsaufträge</h2></div>
       <ul className="list orders">
         {orders.map(order => <li key={order.id}><div>
           <strong>{order.recipient}</strong><small>{date.format(new Date(order.createdAt))} · {order.reference || accountLabel(order.from)}</small>
@@ -281,63 +278,9 @@ function OrderForm({ session, remaining, onSent }) {
         </div>}
       </fieldset>
       {error && <p className="message warning" role="alert">{error}</p>}
-      <button disabled={busy || (requiresAck && !ack)}>{review ? 'Zur Push-TAN-Freigabe senden' : 'Auftrag prüfen'}</button>
+      <button disabled={busy || (requiresAck && !ack)}>{review ? 'Überweisung bestätigen' : 'Auftrag prüfen'}</button>
     </form>
   </section>;
-}
-
-function Device({ session }) {
-  const [orders, setOrders] = useState([]);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function refresh() { setOrders(await api('/api/device/orders')); }
-
-  useEffect(() => {
-    let current = true;
-    async function load() {
-      try {
-        const result = await api('/api/device/orders');
-        if (current) setOrders(result);
-      } catch (e) { if (current) setError(e.message); }
-    }
-    load();
-    const stream = new EventSource('/api/device/events');
-    stream.addEventListener('order', load);
-    const timer = setInterval(load, 10000);
-    return () => { current = false; stream.close(); clearInterval(timer); };
-  }, []);
-
-  async function decide(id, approved) {
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      const result = await post('/api/device/orders/' + id + '/decision', session, { approved });
-      setNotice(statusLabel[result.status]);
-      await refresh();
-    } catch (e) { setError(e.message); }
-    finally { setBusy(false); }
-  }
-
-  return <>
-    <div className="heading"><div><p className="eyebrow">{session.ownApproval ? 'DEMO-KONTO' : 'SEPARATER DEMO-ZUGANG'}</p><h1>Push-TAN-Freigabe</h1></div></div>
-    {notice && <p role="status" className="message ok">{notice}</p>}
-    {error && <p role="alert" className="message warning">{error}</p>}
-    {!orders.length && <section className="panel">Keine offenen Aufträge.</section>}
-    <div className="approvals">
-      {orders.map(order => <section key={order.id} className="panel approval">
-        <p className="eyebrow">{statusLabel[order.status]}</p><h2>{money(order.cents)}</h2>
-        <dl><dt>Von</dt><dd>{accountLabel(order.from)}</dd><dt>Empfänger</dt><dd>{order.recipient}</dd>
-          {order.iban && <><dt>IBAN</dt><dd>{order.iban}</dd></>}
-          <dt>Verwendungszweck</dt><dd>{order.reference || '—'}</dd>
-          <dt>Prüfergebnis</dt><dd>{payeeLabel[order.payeeResult]}</dd>
-          <dt>Freigabe bis</dt><dd>{date.format(new Date(order.expiresAt))}</dd></dl>
-        <div className="actions"><button disabled={busy} onClick={() => decide(order.id, true)}>Freigeben</button>
-          <button className="secondary" disabled={busy} onClick={() => decide(order.id, false)}>Ablehnen</button></div>
-      </section>)}
-    </div>
-  </>;
 }
 
 createRoot(document.getElementById('root')).render(<App/>);

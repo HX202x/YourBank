@@ -34,20 +34,22 @@ class BankingIntegrationTest {
     @Autowired JdbcTemplate jdbc;
 
     @Test
-    void concurrentApprovalsPostExactlyOnePairAndOneOutboxEvent() throws Exception {
+    void concurrentSubmissionsPostExactlyOnePairAndOneOutboxEvent() throws Exception {
         long giro = balance("giro");
         long savings = balance("savings");
         var draft = new PaymentService.Draft(UUID.randomUUID(), "giro", "savings", null, null, "Reserve", 1500, false);
-        var order = payments.prepare(DemoCustomers.DEMO, draft);
-        assertEquals(order.id(), payments.prepare(DemoCustomers.DEMO, draft).id());
-        assertEquals(giro, balance("giro"));
+        UUID paymentId;
 
         var executor = Executors.newFixedThreadPool(2);
         try {
-            var first = executor.submit(() -> payments.decide(DemoCustomers.DEMO, order.id(), true));
-            var second = executor.submit(() -> payments.decide(DemoCustomers.DEMO, order.id(), true));
-            assertEquals("BOOKED", first.get(10, TimeUnit.SECONDS).status());
-            assertEquals("BOOKED", second.get(10, TimeUnit.SECONDS).status());
+            var first = executor.submit(() -> payments.submit(DemoCustomers.DEMO, draft));
+            var second = executor.submit(() -> payments.submit(DemoCustomers.DEMO, draft));
+            var booked = first.get(10, TimeUnit.SECONDS);
+            paymentId = booked.id();
+            assertEquals("BOOKED", booked.status());
+            var retried = second.get(10, TimeUnit.SECONDS);
+            assertEquals(paymentId, retried.id());
+            assertEquals("BOOKED", retried.status());
         } finally {
             executor.shutdownNow();
         }
@@ -55,9 +57,9 @@ class BankingIntegrationTest {
         assertEquals(giro - 1500, balance("giro"));
         assertEquals(savings + 1500, balance("savings"));
         assertEquals(2L, jdbc.queryForObject("SELECT count(*) FROM booking WHERE payment_id = ?",
-            Long.class, order.id()));
+            Long.class, paymentId));
         assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM payment_outbox WHERE payload::jsonb ->> 'paymentId' = ?",
-            Long.class, order.id().toString()));
+            Long.class, paymentId.toString()));
     }
 
     private long balance(String account) {
