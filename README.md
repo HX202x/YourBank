@@ -26,7 +26,7 @@ Für das Freigabegerät ein privates Browserfenster oder ein anderes Browserprof
 
 ## Online-Demo auf Render
 
-Der [Render Blueprint](render.yaml) startet die Demo mit einem Webdienst, PostgreSQL und Redis-kompatiblem Key Value in Frankfurt. Spring Boot liefert die React-Oberfläche und die API unter derselben HTTPS-Adresse aus. Nach erfolgreicher CI auf `main` kann Render automatisch neu bereitstellen.
+Der Render Blueprint startet die Demo mit einem Webdienst, PostgreSQL und Redis-kompatiblem Key Value in Frankfurt. Spring Boot liefert die React-Oberfläche und die API unter derselben HTTPS-Adresse aus. Nach erfolgreicher CI auf `main` kann Render automatisch neu bereitstellen.
 
 Für die Live-Demo gelten die Passwörter des Render-Dienstes. Der Betreiber stellt sie auf Anfrage bereit. Im Render-Dashboard stehen sie unter **yourbank-demo → Environment**.
 
