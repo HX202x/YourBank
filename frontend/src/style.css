@@ -29,6 +29,13 @@ form, fieldset { display: grid; gap: 12px; }
 fieldset { margin: 0; padding: 0; border: 0; }
 label { display: grid; gap: 5px; font-size: .9rem; font-weight: 650; }
 input, select { padding: 8px 10px; min-width: 0; width: 100%; color: inherit; background: #fff; border: 1px solid #81958c; border-radius: 8px; }
+.password-field { display: grid; gap: 5px; }
+.password-input { position: relative; }
+.password-input input { min-height: 44px; padding-inline-end: 48px; font-size: .9rem; }
+.password-input input::-ms-reveal { display: none; }
+.password-toggle { position: absolute; inset-block: 1px; inset-inline-end: 1px; width: 44px; display: grid; place-items: center; padding: 0; background: transparent; color: var(--green); }
+.password-toggle:hover { background: #eef4f0; }
+.password-toggle:focus-visible { outline-offset: -3px; }
 .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
 .tabs button { background: #e8efeb; color: #234540; }
 .tabs button[aria-current] { color: white; background: var(--green); }

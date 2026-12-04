@@ -82,14 +82,23 @@ function App() {
             {session?.role ? <p>Melden Sie sich ab oder öffnen Sie diesen Zugang in einem separaten Browserprofil.</p> :
               <form onSubmit={login}>
                 <label>Anmeldename<input name="username" required autoComplete="username"/></label>
-                <label>Passwort
-                  <input id="login-password" name="password" type={showPassword ? 'text' : 'password'}
-                    required autoComplete="current-password" spellCheck={false} autoCapitalize="none"/>
-                </label>
-                <button type="button" className="secondary" aria-controls="login-password"
-                  onClick={() => setShowPassword(visible => !visible)}>
-                  {showPassword ? 'Passwort ausblenden' : 'Passwort anzeigen'}
-                </button>
+                <div className="password-field">
+                  <label htmlFor="login-password">Passwort</label>
+                  <div className="password-input">
+                    <input id="login-password" name="password" type={showPassword ? 'text' : 'password'}
+                      required autoComplete="current-password" spellCheck={false} autoCapitalize="none"/>
+                    <button type="button" className="password-toggle" aria-controls="login-password"
+                      aria-label={showPassword ? 'Passwort ausblenden' : 'Passwort anzeigen'}
+                      onClick={() => setShowPassword(visible => !visible)}>
+                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/>
+                        <circle cx="12" cy="12" r="2.5"/>
+                        {showPassword && <path d="M3 3l18 18"/>}
+                      </svg>
+                    </button>
+                  </div>
+                </div>
                 <button disabled={!session || busy}>Anmelden</button>
               </form>}
           </div>
