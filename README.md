@@ -4,9 +4,11 @@
 
 [![YourBank CI/CD](https://github.com/HX202x/yourbank/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/HX202x/yourbank/actions/workflows/ci.yml)
 
-**Live-Demo auf Render:** [Online-Banking](https://yourbank-demo.onrender.com/)
+**Live-Demo auf Render**
 
-**Öffentlicher Demo-Zugang:** Benutzername `mara.klein` · Passwort `IEiqpVzjFiUii8kgOzCaHhkxquG4wsddFrZ394hXUFY=`
+| Zugang | Benutzername | Demo-Passwort |
+| --- | --- | --- |
+| [Online-Banking](https://yourbank-demo.onrender.com/) | `mara.klein` | `IEiqpVzjFiUii8kgOzCaHhkxquG4wsddFrZ394hXUFY=` |
 
 Ein deutschsprachiges Full-Stack-Portfolio für das Privatkundengeschäft. Das Projekt bildet Girokonto, Tagesgeld, SEPA-Demoaufträge mit Bestätigung im Online-Banking ab. Alle Buchungen verwenden fiktive Daten.
 
