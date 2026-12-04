@@ -35,7 +35,6 @@ On Windows, [Start-YourBank-Fullstack.cmd](Start-YourBank-Fullstack.cmd) also st
 | Entry point | Username | Local password setting |
 | --- | --- | --- |
 | [Online banking](http://127.0.0.1:8090/) | `mara.klein` | `BANK_PASSWORD` |
-| [Swagger UI](http://127.0.0.1:8090/swagger-ui/index.html) | | |
 
 See [compose.yaml](compose.yaml) for local defaults. You can override them using the corresponding environment variables.
 

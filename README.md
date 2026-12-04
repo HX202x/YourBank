@@ -21,7 +21,6 @@ Unter Windows startet auch `Start-YourBank-Fullstack.cmd` den Stack. Beim ersten
 | Zugang | Adresse | Benutzer | Passwort-Variable |
 | --- | --- | --- | --- |
 | Online-Banking | [127.0.0.1:8090](http://127.0.0.1:8090/) | `mara.klein` | `BANK_PASSWORD` |
-| Swagger UI | [127.0.0.1:8090/swagger-ui/index.html](http://127.0.0.1:8090/swagger-ui/index.html) | | |
 
 Der lokale Standardwert für `BANK_PASSWORD` steht in `compose.yaml`. Eigene Werte lassen sich über dieselbe Umgebungsvariable setzen.
 
@@ -61,7 +60,6 @@ Das Beispiel folgt einer Überweisung über 12,50 EUR. Nach der Prüfung bestät
 | **Apache Kafka** | Der Outbox-Publisher überträgt bestätigte Buchungen asynchron. Ein Kafka-Ausfall verzögert die Veröffentlichung, während die Buchung in PostgreSQL erhalten bleibt. | [OutboxPublisher.java](src/main/java/de/yourbank/OutboxPublisher.java) |
 | **JUnit, Mockito und Testcontainers** | JUnit prüft IBAN und Empfängerstatus. Mockito isoliert die Buchungsregeln von Repositories und Datenbankzugriffen. Testcontainers startet PostgreSQL und Redis. Der Integrationstest prüft zwei gleichzeitige Bestätigungen, zwei Gegenbuchungen und genau einen Outbox-Eintrag. | [PaymentRulesTest.java](src/test/java/de/yourbank/PaymentRulesTest.java), [PaymentServiceTest.java](src/test/java/de/yourbank/PaymentServiceTest.java), [BankingIntegrationTest.java](src/test/java/de/yourbank/BankingIntegrationTest.java) |
 | **Docker und Docker Compose** | Dockerfiles bauen die Frontend- und Backend-Images. Compose startet die Anwendung mit PostgreSQL, Redis und Kafka. Nginx liefert React aus und leitet API-Aufrufe weiter. | [Backend-Dockerfile](Dockerfile), [Frontend-Dockerfile](frontend/Dockerfile), [Compose](compose.yaml) |
-| **Swagger UI und OpenAPI** | Springdoc erzeugt die API-Beschreibung aus den Spring-MVC-Endpunkten. Nach dem Start zeigt Swagger UI die verfügbaren Routen und Datenstrukturen. Die Banking-Endpunkte bleiben durch Anmeldung und CSRF geschützt. | [Swagger UI](http://127.0.0.1:8090/swagger-ui/index.html), [OpenAPI-JSON](http://127.0.0.1:8090/v3/api-docs) |
 | **GitHub Actions** | Prüft das Backend, baut React und führt einen HTTP-Smoke-Test samt Kafka-Nachweis im Compose-Stack aus. Nach erfolgreicher Prüfung veröffentlicht ein Push auf `main` beide Images in GHCR. | [CI/CD-Workflow](.github/workflows/ci.yml), [smoke.py](smoke.py) |
 
 Der Java-Quellcode liegt unter `src/main/java`, da das Repository-Wurzelverzeichnis das Maven-Backend enthält. Das React-Projekt liegt unter `frontend/`. Der CSV-Export enthält bis zu 200 aktuelle Buchungen des gewählten Kontos.
