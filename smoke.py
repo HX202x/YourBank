@@ -45,8 +45,12 @@ class Client:
 
 bank = Client()
 assert b"YourBank" in bank.send("/")
+assert bank.session()["card"] is None
 bank.send("/api/banking/dashboard", expected=401)
 bank.login("mara.klein", "demo-banking-2026", "CUSTOMER")
+assert bank.session()["card"] == {
+    "holder": "Mara Klein", "product": "Demo-Girocard", "lastFour": "4821", "account": "giro"
+}
 before = bank.send("/api/banking/dashboard")
 assert before["accounts"][0]["id"] == "giro"
 result = bank.send("/api/banking/payee-check", {"iban": "DE89 3704 0044 0532 0130 00", "recipient": "Lina Becker"})
@@ -84,6 +88,7 @@ def register_customer():
     customer.login(username, password, "CUSTOMER")
     assert not customer.session()["needsCard"]
     assert customer.session()["linkedCard"] == "girocard"
+    assert customer.session()["card"] is None
     return customer
 
 

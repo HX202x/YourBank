@@ -22,7 +22,8 @@ class BankApi {
     }
 
     record SessionView(String role, String csrfHeader, String csrfToken, String username,
-                       boolean needsCard, String linkedCard) {}
+                       boolean needsCard, String linkedCard, CardView card) {}
+    record CardView(String holder, String product, String lastFour, String account) {}
     record PayeeRequest(String iban, String recipient) {}
     record Registration(String username, String password) {}
     record CardSelection(String card) {}
@@ -37,8 +38,10 @@ class BankApi {
         }
         boolean registered = "CUSTOMER".equals(role) && !DemoCustomers.DEMO.equals(username);
         String linkedCard = registered ? customers.linkedCard(username) : null;
+        CardView card = "CUSTOMER".equals(role) && DemoCustomers.DEMO.equals(username)
+            ? new CardView("Mara Klein", "Demo-Girocard", "4821", "giro") : null;
         return new SessionView(role, csrf.getHeaderName(), csrf.getToken(), username,
-            registered && linkedCard == null, linkedCard);
+            registered && linkedCard == null, linkedCard, card);
     }
 
     @PostMapping("/register")

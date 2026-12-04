@@ -225,6 +225,15 @@ function Banking({ session }) {
           <small>{selected === account.id ? 'Umsätze ausgewählt' : 'Umsätze anzeigen'}</small>
         </button>)}
       </div>
+      {session.card && <section className="panel personal-card" aria-labelledby="personal-card-heading">
+        <h2 id="personal-card-heading">Meine Karte</h2>
+        <dl>
+          <div><dt>Karteninhaberin</dt><dd>{session.card.holder}</dd></div>
+          <div><dt>Kartentyp</dt><dd>{session.card.product}</dd></div>
+          <div><dt>Kartennummer</dt><dd>•••• {session.card.lastFour}</dd></div>
+          <div><dt>Verknüpftes Konto</dt><dd>{accountLabel(session.card.account)}</dd></div>
+        </dl>
+      </section>}
       <section className="panel">
         <div className="heading compact"><h2>Umsätze · {accountLabel(selected)}</h2>
           <a href={'/api/banking/accounts/' + selected + '/export'}>CSV exportieren ↓</a></div>
