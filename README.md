@@ -6,7 +6,7 @@
 
 Ein deutschsprachiges Full-Stack-Portfolio für das Privatkundengeschäft. Das Projekt bildet Girokonto, Tagesgeld, SEPA-Demoaufträge und Freigabe auf einem separaten Zugang ab. Alle Buchungen laufen lokal mit fiktiven Daten.
 
-## Start
+## Lokal starten
 
 Docker Desktop mit Linux-Containern starten und im Verzeichnis mit `compose.yaml` ausführen.
 
@@ -28,7 +28,14 @@ Für das Freigabegerät ein privates Browserfenster oder ein anderes Browserprof
 
 Der [Render Blueprint](render.yaml) startet die Demo mit einem Webdienst, PostgreSQL und Redis-kompatiblem Key Value in Frankfurt. Spring Boot liefert die React-Oberfläche und die API unter derselben HTTPS-Adresse aus. Nach erfolgreicher CI auf `main` kann Render automatisch neu bereitstellen.
 
-Im Render-Dashboard unter **New → Blueprint** das YourBank-Repository auswählen. Render erzeugt zwei getrennte Demo-Passwörter in der Umgebung des Webdienstes. Für die Vorführung sind das Online-Banking unter `/` und das simulierte Freigabegerät unter `/freigabe` erreichbar. Die Zugangsdaten für `mara.klein` und `freigabe` können separat weitergegeben werden.
+Für die Live-Demo gelten die Passwörter des Render-Dienstes. Der Betreiber stellt sie auf Anfrage bereit. Im Render-Dashboard stehen sie unter **yourbank-demo → Environment**.
+
+| Online-Zugang | Benutzer | Passwort in Render |
+| --- | --- | --- |
+| [Online-Banking](https://yourbank-demo.onrender.com/) | `mara.klein` | Wert von `BANK_PASSWORD` |
+| [Freigabegerät](https://yourbank-demo.onrender.com/freigabe) | `freigabe` | Wert von `DEVICE_PASSWORD` |
+
+Für eine eigene Bereitstellung im Render-Dashboard **New → Blueprint** wählen und das YourBank-Repository auswählen. Render erzeugt für beide Zugänge eigene Demo-Passwörter.
 
 Die kostenlose Online-Demo speichert Buchungen in PostgreSQL. Die Outbox bleibt sichtbar im Datenmodell, während der Kafka-Publisher im Render-Profil deaktiviert ist. Die vollständige Kafka-Kette lässt sich mit Docker Compose und im GitHub-Actions-Lauf nachvollziehen. Der kostenlose Webdienst kann bei Inaktivität pausieren. Die kostenlose PostgreSQL-Instanz läuft nach 30 Tagen ab.
 
