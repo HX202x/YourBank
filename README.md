@@ -10,22 +10,6 @@
 
 Ein deutschsprachiges Full-Stack-Portfolio für das Privatkundengeschäft. Das Projekt bildet Girokonto, Tagesgeld, SEPA-Demoaufträge mit Bestätigung im Online-Banking ab. Alle Buchungen verwenden fiktive Daten.
 
-## Lokal starten
-
-Docker Desktop mit Linux-Containern starten und im Verzeichnis mit `compose.yaml` ausführen.
-
-```sh
-docker compose up -d --build
-```
-
-Unter Windows startet auch `Start-YourBank-Fullstack.cmd` den Stack. Beim ersten Start lädt Docker die Basisimages und die Maven- und npm-Abhängigkeiten.
-
-| Zugang | Adresse | Benutzer | Passwort-Variable |
-| --- | --- | --- | --- |
-| Online-Banking | [127.0.0.1:8090](http://127.0.0.1:8090/) | `mara.klein` | `BANK_PASSWORD` |
-
-Der lokale Standardwert für `BANK_PASSWORD` steht in `compose.yaml`. Eigene Werte lassen sich über dieselbe Umgebungsvariable setzen.
-
 ## Online-Demo auf Render
 
 Der [Render Blueprint](render.yaml) startet die Demo mit einem Webdienst, PostgreSQL und Redis-kompatiblem Key Value in Frankfurt. Spring Boot liefert die React-Oberfläche und die API unter derselben HTTPS-Adresse aus. Nach erfolgreicher CI auf `main` kann Render automatisch neu bereitstellen.
@@ -69,11 +53,3 @@ Der Java-Quellcode liegt unter `src/main/java`, da das Repository-Wurzelverzeich
 ## CI/CD und veröffentlichte Images
 
 GitHub Actions prüft Pushes und Pull Requests. Nach erfolgreichen Tests auf `main` veröffentlicht der Workflow Backend und Frontend in GitHub Container Registry. Beide Images tragen den vollständigen Git-Commit-Hash als Tag. Das erlaubt, dieselbe Version erneut zu starten oder auf einen früheren Commit zurückzugehen.
-
-Das Beispiel startet die veröffentlichten Images. Den Image-Pfad und den Commit-Hash an das eigene Repository anpassen. Für private Pakete zuvor bei `ghcr.io` anmelden.
-
-```powershell
-$env:IMAGE_PREFIX = 'ghcr.io/mein-konto/yourbank'
-$env:IMAGE_TAG = '<vollständiger Commit-Hash>'
-docker compose -f compose.yaml -f compose.release.yaml up -d --no-build --pull always
-```

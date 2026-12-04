@@ -22,22 +22,6 @@ Choose **Demokonto erstellen** (create demo account) on the login page. Use at l
 4. Select **Überweisung bestätigen** (confirm transfer) to post the booking in online banking.
 5. Check **Aufträge** (orders) for the status and **Konten** (accounts) for the booking and updated balance.
 
-## Run locally
-
-Start Docker Desktop with Linux containers, then run this command from the directory containing [compose.yaml](compose.yaml).
-
-```sh
-docker compose up -d --build
-```
-
-On Windows, [Start-YourBank-Fullstack.cmd](Start-YourBank-Fullstack.cmd) also starts the stack. The first run downloads the Docker images and Maven and npm dependencies.
-
-| Entry point | Username | Local password setting |
-| --- | --- | --- |
-| [Online banking](http://127.0.0.1:8090/) | `mara.klein` | `BANK_PASSWORD` |
-
-See [compose.yaml](compose.yaml) for local defaults. You can override them using the corresponding environment variables.
-
 ## How a payment works
 
 1. React retrieves a CSRF token from `GET /api/session` and submits the login to `POST /api/login`. Spring Security authenticates the customer, and Spring Session stores session state in Redis.
