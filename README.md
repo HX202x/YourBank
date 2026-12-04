@@ -6,6 +6,8 @@
 
 **Live-Demo auf Render:** [Online-Banking](https://yourbank-demo.onrender.com/)
 
+**Öffentlicher Demo-Zugang:** Benutzername `mara.klein` · Passwort `IEiqpVzjFiUii8kgOzCaHhkxquG4wsddFrZ394hXUFY=`
+
 Ein deutschsprachiges Full-Stack-Portfolio für das Privatkundengeschäft. Das Projekt bildet Girokonto, Tagesgeld, SEPA-Demoaufträge mit Bestätigung im Online-Banking ab. Alle Buchungen verwenden fiktive Daten.
 
 ## Lokal starten
@@ -28,7 +30,7 @@ Der lokale Standardwert für `BANK_PASSWORD` steht in `compose.yaml`. Eigene Wer
 
 Der [Render Blueprint](render.yaml) startet die Demo mit einem Webdienst, PostgreSQL und Redis-kompatiblem Key Value in Frankfurt. Spring Boot liefert die React-Oberfläche und die API unter derselben HTTPS-Adresse aus. Nach erfolgreicher CI auf `main` kann Render automatisch neu bereitstellen.
 
-Besucher wählen auf der Loginseite **Demokonto erstellen**. Das Passwort braucht mindestens 12 Zeichen, Groß- und Kleinbuchstaben, eine Ziffer und ein Sonderzeichen. Nach der Anmeldung wählen sie eine Demokarte. Girokonto und Tagesgeld beginnen bei 0,00 EUR. Für eine Überweisung mit fiktivem Guthaben stellt der Betreiber das Passwort des Testkontos `mara.klein` auf Anfrage bereit. Es steht in Render unter **yourbank-demo → Environment → BANK_PASSWORD**.
+Besucher wählen auf der Loginseite **Demokonto erstellen**. Das Passwort braucht mindestens 12 Zeichen, Groß- und Kleinbuchstaben, eine Ziffer und ein Sonderzeichen. Nach der Anmeldung wählen sie eine Demokarte. Girokonto und Tagesgeld beginnen bei 0,00 EUR. Für eine Überweisung mit fiktivem Guthaben steht der öffentliche Demo-Zugang am Anfang dieser Seite bereit. Alle Besucher verwenden bei diesem Zugang dasselbe Demokonto.
 
 Für eine eigene Bereitstellung im Render-Dashboard **New → Blueprint** wählen und das YourBank-Repository auswählen.
 
