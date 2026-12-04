@@ -67,12 +67,23 @@ print("OK: session, payee check, booking, idempotency, ledger and export")
 def register_customer():
     customer = Client()
     username = "ci-" + uuid.uuid4().hex[:12]
-    password = uuid.uuid4().hex
+    password = "Demo!9-" + uuid.uuid4().hex
     credentials = {"username": username, "password": password}
     customer.session()
+    customer.send("/api/register", {**credentials, "password": "lowercaseonly"}, expected=400)
     customer.send("/api/register", credentials, expected=204)
     customer.send("/api/register", credentials, expected=400)
     customer.login(username, password, "CUSTOMER")
+    assert customer.session()["needsCard"]
+    customer.send("/api/banking/dashboard", expected=403)
+    customer.send("/api/cards/link", {"card": "invalid"}, expected=400)
+    customer.send("/api/cards/link", {"card": "girocard"}, expected=204)
+    customer.send("/api/cards/link", {"card": "girocard"}, expected=204)
+    customer.send("/api/cards/link", {"card": "debit"}, expected=400)
+    customer = Client()
+    customer.login(username, password, "CUSTOMER")
+    assert not customer.session()["needsCard"]
+    assert customer.session()["linkedCard"] == "girocard"
     return customer
 
 
@@ -80,11 +91,13 @@ first, second = register_customer(), register_customer()
 first_before = first.send("/api/banking/dashboard")
 second_before = second.send("/api/banking/dashboard")
 assert first.send("/api/banking/orders") == []
-registration_order = first.send("/api/banking/orders", {**draft, "reference": "Registration smoke test"})
-assert registration_order["status"] == "BOOKED"
-assert first.send("/api/banking/orders")[0]["id"] == registration_order["id"]
+assert all(account["balance"] == 0 for account in first_before["accounts"])
+assert all(account["balance"] == 0 for account in second_before["accounts"])
+assert first.send("/api/banking/accounts/giro/transactions") == []
+first.send("/api/banking/orders", {**draft, "reference": "Registration smoke test"}, expected=400)
+assert first.send("/api/banking/orders") == []
 assert second.send("/api/banking/orders") == []
-assert first.send("/api/banking/dashboard")["accounts"][0]["balance"] == first_before["accounts"][0]["balance"] - 1250
+assert first.send("/api/banking/dashboard") == first_before
 assert second.send("/api/banking/dashboard") == second_before
 assert b"Registration smoke test" not in second.send("/api/banking/accounts/giro/export")
-print("OK: registration, duplicate rejection, customer isolation and online booking")
+print("OK: password rules, card linking, zero opening balances and customer isolation")

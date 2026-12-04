@@ -6,6 +6,8 @@ const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR'
 const date = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' });
 const money = cents => euro.format(cents / 100);
 const accountLabel = id => id === 'savings' ? 'Tagesgeld' : 'Girokonto';
+const demoCards = { girocard: 'Demo-Girocard', debit: 'Virtuelle Demo-Debitkarte' };
+const passwordHint = 'Mindestens 12 Zeichen mit Groß- und Kleinbuchstaben, einer Ziffer und einem Sonderzeichen.';
 const statusLabel = { PENDING: 'Ausstehend', BOOKED: 'Gebucht', REJECTED: 'Abgelehnt', EXPIRED: 'Abgelaufen' };
 const payeeLabel = { MATCH: 'Name und IBAN stimmen überein.', CLOSE_MATCH: 'Der Name weicht geringfügig ab.',
   NO_MATCH: 'Name und IBAN stimmen nicht überein.', UNAVAILABLE: 'Empfängerüberprüfung derzeit nicht möglich.',
@@ -42,6 +44,11 @@ function App() {
   async function login(event) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget));
+    if (registering && (Array.from(form.password).length < 12 || !/\p{Uppercase}/u.test(form.password)
+      || !/\p{Lowercase}/u.test(form.password) || !/\p{Nd}/u.test(form.password) || !/[\p{P}\p{S}]/u.test(form.password))) {
+      setError(passwordHint);
+      return;
+    }
     setShowPassword(false);
     setBusy(true);
     setError('');
@@ -73,7 +80,7 @@ function App() {
     </div></header>
     <main className="shell">
       {error && <p className="message warning" role="alert">{error}</p>}
-      {signedIn ? <Banking session={session}/> :
+      {signedIn ? (session.needsCard ? <CardLink session={session} onLinked={load}/> : <Banking session={session}/>) :
         <section className="login">
           <div className="login-hero">
             <p className="eyebrow">YOURBANK DEMO</p>
@@ -109,7 +116,7 @@ function App() {
                     </button>
                   </div>
                 </div>
-                {registering && <small id="registration-password-hint">Mindestens 12 Zeichen.</small>}
+                {registering && <small id="registration-password-hint">{passwordHint}</small>}
                 <button disabled={!session || busy}>{registering ? 'Registrieren und anmelden' : 'Anmelden'}</button>
                 <button type="button" className="secondary" disabled={busy} onClick={() => {
                   setError('');
@@ -122,6 +129,43 @@ function App() {
     </main>
     <footer className="shell"><span>Portfolio-Projekt · Fiktive Kontodaten</span></footer>
   </>;
+}
+
+function CardLink({ session, onLinked }) {
+  const [selected, setSelected] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function link(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await post('/api/cards/link', session, { card: selected });
+      await onLinked();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="panel card-setup" aria-labelledby="card-setup-heading">
+    <h1 id="card-setup-heading">Demokarte verknüpfen</h1>
+    <p>Wählen Sie eine Karte für Ihr Demo-Girokonto. Sie benötigen keine echten Kartendaten.</p>
+    <form onSubmit={link}>
+      <fieldset disabled={busy}>
+        <legend>Verfügbare Demokarten</legend>
+        {Object.entries(demoCards).map(([id, label]) => <label className="demo-card" key={id}>
+          <input type="radio" name="card" value={id} checked={selected === id}
+            onChange={() => setSelected(id)}/>
+          {label}
+        </label>)}
+      </fieldset>
+      {error && <p className="message warning" role="alert">{error}</p>}
+      <button disabled={!selected || busy}>Karte verknüpfen</button>
+    </form>
+  </section>;
 }
 
 function Banking({ session }) {
@@ -158,7 +202,11 @@ function Banking({ session }) {
 
   return <>
     <div className="heading">
-      <div><p className="eyebrow">PRIVATKUNDEN</p><h1>Hallo, {session.username === 'mara.klein' ? 'Mara' : session.username}.</h1></div>
+      <div>
+        <p className="eyebrow">PRIVATKUNDEN</p>
+        <h1>Hallo, {session.username === 'mara.klein' ? 'Mara' : session.username}.</h1>
+        {session.linkedCard && <p className="muted">Verknüpfte Karte · {demoCards[session.linkedCard]}</p>}
+      </div>
       <button onClick={() => setTab('Überweisen')}>Überweisung starten ↗</button>
     </div>
     <nav aria-label="Banking" className="tabs">

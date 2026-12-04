@@ -21,9 +21,11 @@ class BankApi {
         this.customers = customers;
     }
 
-    record SessionView(String role, String csrfHeader, String csrfToken, String username) {}
+    record SessionView(String role, String csrfHeader, String csrfToken, String username,
+                       boolean needsCard, String linkedCard) {}
     record PayeeRequest(String iban, String recipient) {}
     record Registration(String username, String password) {}
+    record CardSelection(String card) {}
 
     @GetMapping("/session")
     SessionView session(Authentication authentication, CsrfToken csrf) {
@@ -33,12 +35,21 @@ class BankApi {
             role = authentication.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "");
             username = authentication.getName();
         }
-        return new SessionView(role, csrf.getHeaderName(), csrf.getToken(), username);
+        boolean registered = "CUSTOMER".equals(role) && !DemoCustomers.DEMO.equals(username);
+        String linkedCard = registered ? customers.linkedCard(username) : null;
+        return new SessionView(role, csrf.getHeaderName(), csrf.getToken(), username,
+            registered && linkedCard == null, linkedCard);
     }
 
     @PostMapping("/register")
     ResponseEntity<Void> register(@RequestBody Registration registration) {
         customers.register(registration.username(), registration.password());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/cards/link")
+    ResponseEntity<Void> linkCard(Authentication auth, @RequestBody CardSelection selection) {
+        customers.linkCard(auth.getName(), selection.card());
         return ResponseEntity.noContent().build();
     }
 

@@ -28,7 +28,7 @@ Der lokale Standardwert für `BANK_PASSWORD` steht in `compose.yaml`. Eigene Wer
 
 Der [Render Blueprint](render.yaml) startet die Demo mit einem Webdienst, PostgreSQL und Redis-kompatiblem Key Value in Frankfurt. Spring Boot liefert die React-Oberfläche und die API unter derselben HTTPS-Adresse aus. Nach erfolgreicher CI auf `main` kann Render automatisch neu bereitstellen.
 
-Besucher wählen auf der Loginseite **Demokonto erstellen**, um ein eigenes Konto mit fiktivem Guthaben anzulegen. Für das bestehende Testkonto `mara.klein` stellt der Betreiber das Passwort auf Anfrage bereit. Es steht in Render unter **yourbank-demo → Environment → BANK_PASSWORD**.
+Besucher wählen auf der Loginseite **Demokonto erstellen**. Das Passwort braucht mindestens 12 Zeichen, Groß- und Kleinbuchstaben, eine Ziffer und ein Sonderzeichen. Nach der Anmeldung wählen sie eine Demokarte. Girokonto und Tagesgeld beginnen bei 0,00 EUR. Für eine Überweisung mit fiktivem Guthaben stellt der Betreiber das Passwort des Testkontos `mara.klein` auf Anfrage bereit. Es steht in Render unter **yourbank-demo → Environment → BANK_PASSWORD**.
 
 Für eine eigene Bereitstellung im Render-Dashboard **New → Blueprint** wählen und das YourBank-Repository auswählen.
 
@@ -36,7 +36,7 @@ Die kostenlose Online-Demo speichert Buchungen in PostgreSQL. Die Outbox bleibt 
 
 ## Vorführung
 
-1. Im Online-Banking anmelden. Zwischen Girokonto und Tagesgeld wechseln, Umsätze filtern und als CSV exportieren.
+1. Mit dem Testkonto `mara.klein` anmelden. Zwischen Girokonto und Tagesgeld wechseln, Umsätze filtern und als CSV exportieren.
 2. Eine neue SEPA-Demoüberweisung an **Lina Becker** mit der Beispiel-IBAN **DE89 3704 0044 0532 0130 00**, dem Betrag **12,50 EUR** und dem Verwendungszweck **Rechnung 42** erfassen.
 3. „Auftrag prüfen“ wählen. Mit „Lina Beker“ lässt sich alternativ der Hinweis auf eine geringe Abweichung vorführen. Die Prüfung verwendet ein fiktives Namensverzeichnis.
 4. Den geprüften Auftrag mit **Überweisung bestätigen** direkt im Online-Banking buchen.

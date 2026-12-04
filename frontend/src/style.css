@@ -36,6 +36,12 @@ input, select { padding: 8px 10px; min-width: 0; width: 100%; color: inherit; ba
 .password-toggle { position: absolute; inset-block: 1px; inset-inline-end: 1px; width: 44px; display: grid; place-items: center; padding: 0; background: transparent; color: var(--green); }
 .password-toggle:hover { background: #eef4f0; }
 .password-toggle:focus-visible { outline-offset: -3px; }
+.card-setup { display: grid; gap: 16px; max-width: 560px; margin: 40px auto 0; }
+.card-setup h1 { font-size: clamp(1.8rem, 5vw, 2.75rem); }
+.card-setup legend { margin-bottom: 8px; font-weight: 650; }
+.demo-card { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.demo-card:has(input:checked) { border-color: var(--green); background: #eef4f0; }
+.demo-card input { width: auto; margin: 0; accent-color: var(--green); }
 .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
 .tabs button { background: #e8efeb; color: #234540; }
 .tabs button[aria-current] { color: white; background: var(--green); }

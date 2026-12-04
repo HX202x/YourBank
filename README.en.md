@@ -12,11 +12,11 @@ YourBank is a full-stack retail banking portfolio project with a German-language
 | --- | --- | --- |
 | [Online banking](https://yourbank-demo.onrender.com/) | `mara.klein` | `BANK_PASSWORD` |
 
-Choose **Demokonto erstellen** (create demo account) on the login page to register and receive fictional balances. The owner can share the password for the existing \`mara.klein\` demo account on request. The free web service may take a moment to wake up after inactivity.
+Choose **Demokonto erstellen** (create demo account) on the login page. Use at least 12 characters with uppercase and lowercase letters, a digit, and a special character. After signing in, choose a simulated bank card. Both accounts start at €0.00. To try a transfer with fictional funds, ask the owner for the password of the existing `mara.klein` demo account. The free web service may take a moment to wake up after inactivity.
 
 ### Try a transfer
 
-1. Sign in to online banking. Switch between **Girokonto** (current account) and **Tagesgeld** (savings), filter transactions, or export them as CSV.
+1. Sign in with the `mara.klein` demo account. Switch between **Girokonto** (current account) and **Tagesgeld** (savings), filter transactions, or export them as CSV.
 2. Select **Überweisung starten** and enter **Lina Becker**, the example IBAN `DE89 3704 0044 0532 0130 00`, an amount of `12,50` EUR, and a reference such as `Rechnung 42`.
 3. Select **Auftrag prüfen** to check the payee. Try **Lina Beker** to see how the demo handles a close match.
 4. Select **Überweisung bestätigen** (confirm transfer) to post the booking in online banking.
