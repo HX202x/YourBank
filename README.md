@@ -64,13 +64,6 @@ Das Beispiel folgt einer Überweisung über 12,50 EUR. Nach der Prüfung bestät
 
 Der Java-Quellcode liegt unter `src/main/java`, da das Repository-Wurzelverzeichnis das Maven-Backend enthält. Das React-Projekt liegt unter `frontend/`. Der CSV-Export enthält bis zu 200 aktuelle Buchungen des gewählten Kontos.
 
-## Tests
-
-- `mvn -B verify` mit JDK 21, Maven und laufendem Docker. JUnit und Mockito prüfen IBAN und Buchungsregeln. Testcontainers startet PostgreSQL und Redis. Der Integrationstest prüft parallele Bestätigungen, Gegenbuchungen und den Outbox-Eintrag.
-- `cd frontend`, dann `npm install` und `npm run build` mit Node 22.
-- `python smoke.py` aus dem Projektverzeichnis nach dem Compose-Start. Der Test erzeugt eine Demo-Buchung und prüft Registrierung, Anmeldung, Kontentrennung, Buchung und CSV über HTTP. In CI wird anschließend das Kafka-Ereignis abgefragt.
-- `docker compose logs backend` zeigt den Serverstatus. `docker compose down` stoppt die Dienste und behält die PostgreSQL- und Kafka-Daten.
-
 ## CI/CD und veröffentlichte Images
 
 GitHub Actions prüft Pushes und Pull Requests. Nach erfolgreichen Tests auf `main` veröffentlicht der Workflow Backend und Frontend in GitHub Container Registry. Beide Images tragen den vollständigen Git-Commit-Hash als Tag. Das erlaubt, dieselbe Version erneut zu starten oder auf einen früheren Commit zurückzugehen.
