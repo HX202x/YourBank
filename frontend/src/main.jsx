@@ -120,7 +120,7 @@ function App() {
           </div>
         </section>}
     </main>
-    <footer className="shell"><span>Portfolio-Projekt · Fiktive Kontodaten</span><a href="/swagger-ui/index.html">API-Dokumentation</a></footer>
+    <footer className="shell"><span>Portfolio-Projekt · Fiktive Kontodaten</span></footer>
   </>;
 }
 
