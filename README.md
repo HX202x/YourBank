@@ -2,6 +2,8 @@
 
 [![YourBank CI/CD](https://github.com/HX202x/yourbank/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/HX202x/yourbank/actions/workflows/ci.yml)
 
+**Live-Demo auf Render:** [Online-Banking](https://yourbank-demo.onrender.com/) · [Simulierte Zahlungsfreigabe](https://yourbank-demo.onrender.com/freigabe)
+
 Ein deutschsprachiges Full-Stack-Portfolio für das Privatkundengeschäft. Das Projekt bildet Girokonto, Tagesgeld, SEPA-Demoaufträge und Freigabe auf einem separaten Zugang ab. Alle Buchungen laufen lokal mit fiktiven Daten.
 
 ## Start
@@ -14,13 +16,13 @@ docker compose up -d --build
 
 Unter Windows startet auch `Start-YourBank-Fullstack.cmd` den Stack. Beim ersten Start lädt Docker die Basisimages und die Maven- und npm-Abhängigkeiten.
 
-| Zugang | Adresse | Benutzer | Demo-Passwort |
+| Zugang | Adresse | Benutzer | Passwort-Variable |
 | --- | --- | --- | --- |
-| Online-Banking | [127.0.0.1:8090](http://127.0.0.1:8090/) | `mara.klein` | `demo-banking-2026` |
-| Freigabegerät | [127.0.0.1:8090/freigabe](http://127.0.0.1:8090/freigabe) | `freigabe` | `demo-device-2026` |
+| Online-Banking | [127.0.0.1:8090](http://127.0.0.1:8090/) | `mara.klein` | `BANK_PASSWORD` |
+| Freigabegerät | [127.0.0.1:8090/freigabe](http://127.0.0.1:8090/freigabe) | `freigabe` | `DEVICE_PASSWORD` |
 | Swagger UI | [127.0.0.1:8090/swagger-ui/index.html](http://127.0.0.1:8090/swagger-ui/index.html) | | |
 
-Für das Freigabegerät ein privates Browserfenster oder ein anderes Browserprofil verwenden. Die beiden Rollen haben unabhängige Sitzungen. Bei Änderungen der Demo-Passwörter die Umgebungsvariablen `BANK_PASSWORD` und `DEVICE_PASSWORD` setzen.
+Für das Freigabegerät ein privates Browserfenster oder ein anderes Browserprofil verwenden. Die beiden Rollen haben unabhängige Sitzungen. Die lokalen Standardwerte stehen unter `BANK_PASSWORD` und `DEVICE_PASSWORD` in `compose.yaml`. Eigene Werte lassen sich über dieselben Umgebungsvariablen setzen.
 
 ## Online-Demo auf Render
 
