@@ -49,7 +49,3 @@ Das Beispiel folgt einer Überweisung über 12,50 EUR. Nach der Prüfung bestät
 | **GitHub Actions** | Prüft das Backend, baut React und führt einen HTTP-Smoke-Test samt Kafka-Nachweis im Compose-Stack aus. Nach erfolgreicher Prüfung veröffentlicht ein Push auf `main` beide Images in GHCR. | [CI/CD-Workflow](.github/workflows/ci.yml), [smoke.py](smoke.py) |
 
 Der Java-Quellcode liegt unter `src/main/java`, da das Repository-Wurzelverzeichnis das Maven-Backend enthält. Das React-Projekt liegt unter `frontend/`. Der CSV-Export enthält bis zu 200 aktuelle Buchungen des gewählten Kontos.
-
-## CI/CD und veröffentlichte Images
-
-GitHub Actions prüft Pushes und Pull Requests. Nach erfolgreichen Tests auf `main` veröffentlicht der Workflow Backend und Frontend in GitHub Container Registry. Beide Images tragen den vollständigen Git-Commit-Hash als Tag. Das erlaubt, dieselbe Version erneut zu starten oder auf einen früheren Commit zurückzugehen.

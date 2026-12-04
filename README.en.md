@@ -38,13 +38,6 @@ Choose **Demokonto erstellen** (create demo account) on the login page. Use at l
 | PostgreSQL persistence and Flyway migration | [BankRepositories.java](src/main/java/de/yourbank/BankRepositories.java), [initial SQL migration](src/main/resources/db/migration/V1__banking.sql) |
 | Kafka outbox | [OutboxPublisher.java](src/main/java/de/yourbank/OutboxPublisher.java) |
 
-## Tests and CI/CD
-
-- Run `mvn -B verify` with JDK 21, Maven, and Docker. JUnit and Mockito cover payment rules, and Testcontainers runs the integration tests with PostgreSQL and Redis.
-- Run `npm install` and `npm run build` from `frontend/` using Node 22.
-- Run `python smoke.py` from the repository root with the Compose stack running. It creates a demo booking and checks registration, login, account isolation, booking, and CSV export over HTTP.
-- [GitHub Actions](.github/workflows/ci.yml) runs the backend checks, builds the frontend, and verifies the Kafka event in the Compose stack. Successful builds on `main` publish frontend and backend images to GitHub Container Registry with the full commit hash as the tag. See [compose.release.yaml](compose.release.yaml) for running those images.
-
 ## Deploy your own Render demo
 
 In Render, select **New → Blueprint** and choose the repository. The [Blueprint](render.yaml) creates a web service, PostgreSQL database, and Redis-compatible Key Value instance in Frankfurt. Spring Boot serves both the React frontend and API on the same HTTPS origin. Render generates the password for the existing demo login. The Render profile records outbox entries in PostgreSQL, and Docker Compose runs the Kafka publisher.
