@@ -35,12 +35,14 @@ function App() {
   const [session, setSession] = useState();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   async function load() { setSession(await api('/api/session')); }
   useEffect(() => { load().catch(e => setError(e.message)); }, []);
 
   async function login(event) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget));
+    setShowPassword(false);
     setBusy(true);
     setError('');
     try {
@@ -80,7 +82,14 @@ function App() {
             {session?.role ? <p>Melden Sie sich ab oder öffnen Sie diesen Zugang in einem separaten Browserprofil.</p> :
               <form onSubmit={login}>
                 <label>Anmeldename<input name="username" required autoComplete="username"/></label>
-                <label>Passwort<input name="password" type="password" required autoComplete="current-password"/></label>
+                <label>Passwort
+                  <input id="login-password" name="password" type={showPassword ? 'text' : 'password'}
+                    required autoComplete="current-password" spellCheck={false} autoCapitalize="none"/>
+                </label>
+                <button type="button" className="secondary" aria-controls="login-password"
+                  onClick={() => setShowPassword(visible => !visible)}>
+                  {showPassword ? 'Passwort ausblenden' : 'Passwort anzeigen'}
+                </button>
                 <button disabled={!session || busy}>Anmelden</button>
               </form>}
           </div>
