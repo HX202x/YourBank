@@ -10,16 +10,6 @@
 
 Ein deutschsprachiges Full-Stack-Portfolio für das Privatkundengeschäft. Das Projekt bildet Girokonto, Tagesgeld, SEPA-Demoaufträge mit Bestätigung im Online-Banking ab. Alle Buchungen verwenden fiktive Daten.
 
-## Online-Demo auf Render
-
-Der [Render Blueprint](render.yaml) startet die Demo mit einem Webdienst, PostgreSQL und Redis-kompatiblem Key Value in Frankfurt. Spring Boot liefert die React-Oberfläche und die API unter derselben HTTPS-Adresse aus. Nach erfolgreicher CI auf `main` kann Render automatisch neu bereitstellen.
-
-Besucher wählen auf der Loginseite **Demokonto erstellen**. Das Passwort braucht mindestens 12 Zeichen, Groß- und Kleinbuchstaben, eine Ziffer und ein Sonderzeichen. Nach der Anmeldung wählen sie eine Demokarte. Girokonto und Tagesgeld beginnen bei 0,00 EUR. Für eine Überweisung mit fiktivem Guthaben steht der öffentliche Demo-Zugang am Anfang dieser Seite bereit. Alle Besucher verwenden bei diesem Zugang dasselbe Demokonto.
-
-Für eine eigene Bereitstellung im Render-Dashboard **New → Blueprint** wählen und das YourBank-Repository auswählen.
-
-Die kostenlose Online-Demo speichert Buchungen in PostgreSQL. Die Outbox bleibt sichtbar im Datenmodell, während der Kafka-Publisher im Render-Profil deaktiviert ist. Die vollständige Kafka-Kette lässt sich mit Docker Compose und im GitHub-Actions-Lauf nachvollziehen. Der kostenlose Webdienst kann bei Inaktivität pausieren. Die kostenlose PostgreSQL-Instanz läuft nach 30 Tagen ab.
-
 ## Vorführung
 
 1. Mit dem Testkonto `mara.klein` anmelden. Zwischen Girokonto und Tagesgeld wechseln, Umsätze filtern und als CSV exportieren.

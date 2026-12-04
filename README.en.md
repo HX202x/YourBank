@@ -37,7 +37,3 @@ Choose **Demokonto erstellen** (create demo account) on the login page. Use at l
 | Spring Security and Redis sessions | [SecurityConfig.java](src/main/java/de/yourbank/SecurityConfig.java), [application.yml](src/main/resources/application.yml) |
 | PostgreSQL persistence and Flyway migration | [BankRepositories.java](src/main/java/de/yourbank/BankRepositories.java), [initial SQL migration](src/main/resources/db/migration/V1__banking.sql) |
 | Kafka outbox | [OutboxPublisher.java](src/main/java/de/yourbank/OutboxPublisher.java) |
-
-## Deploy your own Render demo
-
-In Render, select **New → Blueprint** and choose the repository. The [Blueprint](render.yaml) creates a web service, PostgreSQL database, and Redis-compatible Key Value instance in Frankfurt. Spring Boot serves both the React frontend and API on the same HTTPS origin. Render generates the password for the existing demo login. The Render profile records outbox entries in PostgreSQL, and Docker Compose runs the Kafka publisher.
