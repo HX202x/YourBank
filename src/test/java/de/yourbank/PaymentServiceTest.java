@@ -22,9 +22,9 @@ class PaymentServiceTest {
     @Test
     void repeatedApprovalDoesNotRebook() {
         Payment payment = payment(PaymentStatus.BOOKED);
-        when(payments.lockById(payment.id)).thenReturn(Optional.of(payment));
+        when(payments.lockById(payment.id, DemoCustomers.DEMO)).thenReturn(Optional.of(payment));
 
-        assertEquals("BOOKED", service.decide(payment.id, true).status());
+        assertEquals("BOOKED", service.decide(DemoCustomers.DEMO, payment.id, true).status());
         verifyNoInteractions(accounts, bookings, jdbc);
     }
 
@@ -32,23 +32,23 @@ class PaymentServiceTest {
     void expiredOrderCannotDebitAccount() {
         Payment payment = payment(PaymentStatus.PENDING);
         payment.expiresAt = Instant.now().minusSeconds(1);
-        when(payments.lockById(payment.id)).thenReturn(Optional.of(payment));
+        when(payments.lockById(payment.id, DemoCustomers.DEMO)).thenReturn(Optional.of(payment));
         when(accounts.lockInOrder(List.of("giro"))).thenReturn(List.of());
 
-        assertEquals("EXPIRED", service.decide(payment.id, true).status());
+        assertEquals("EXPIRED", service.decide(DemoCustomers.DEMO, payment.id, true).status());
         verifyNoInteractions(bookings, jdbc);
     }
 
     @Test
     void rechecksBalanceWhenTheDeviceApproves() {
         Payment payment = payment(PaymentStatus.PENDING);
-        when(payments.lockById(payment.id)).thenReturn(Optional.of(payment));
+        when(payments.lockById(payment.id, DemoCustomers.DEMO)).thenReturn(Optional.of(payment));
         Account account = new Account();
         account.id = "giro";
         account.balance = 1999;
         when(accounts.lockInOrder(List.of("giro"))).thenReturn(List.of(account));
 
-        assertThrows(BankException.class, () -> service.decide(payment.id, true));
+        assertThrows(BankException.class, () -> service.decide(DemoCustomers.DEMO, payment.id, true));
         assertEquals(1999L, account.balance);
         verifyNoInteractions(bookings, jdbc);
     }

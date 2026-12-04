@@ -38,14 +38,14 @@ class BankingIntegrationTest {
         long giro = balance("giro");
         long savings = balance("savings");
         var draft = new PaymentService.Draft(UUID.randomUUID(), "giro", "savings", null, null, "Reserve", 1500, false);
-        var order = payments.prepare(draft);
-        assertEquals(order.id(), payments.prepare(draft).id());
+        var order = payments.prepare(DemoCustomers.DEMO, draft);
+        assertEquals(order.id(), payments.prepare(DemoCustomers.DEMO, draft).id());
         assertEquals(giro, balance("giro"));
 
         var executor = Executors.newFixedThreadPool(2);
         try {
-            var first = executor.submit(() -> payments.decide(order.id(), true));
-            var second = executor.submit(() -> payments.decide(order.id(), true));
+            var first = executor.submit(() -> payments.decide(DemoCustomers.DEMO, order.id(), true));
+            var second = executor.submit(() -> payments.decide(DemoCustomers.DEMO, order.id(), true));
             assertEquals("BOOKED", first.get(10, TimeUnit.SECONDS).status());
             assertEquals("BOOKED", second.get(10, TimeUnit.SECONDS).status());
         } finally {

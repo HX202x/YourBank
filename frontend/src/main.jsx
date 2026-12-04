@@ -36,6 +36,7 @@ function App() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [registering, setRegistering] = useState(false);
   async function load() { setSession(await api('/api/session')); }
   useEffect(() => { load().catch(e => setError(e.message)); }, []);
 
@@ -46,6 +47,10 @@ function App() {
     setBusy(true);
     setError('');
     try {
+      if (registering) {
+        await post('/api/register', session, form);
+        setRegistering(false);
+      }
       await post('/api/login', session, form, true);
       await load();
     } catch (e) { setError(e.message); }
@@ -60,7 +65,7 @@ function App() {
     } catch (e) { setError(e.message); }
   }
 
-  const signedIn = session?.role === (device ? 'DEVICE' : 'CUSTOMER');
+  const signedIn = device ? session?.role === 'DEVICE' || session?.ownApproval : session?.role === 'CUSTOMER';
   return <>
     <header><div className="shell bar">
       <a className="brand" href="/">Your<span>Bank</span></a>
@@ -78,15 +83,22 @@ function App() {
               : 'Girokonto, Tagesgeld und Zahlungsverkehr in einem Zugang.'}</p>
           </div>
           <div className="panel signin">
-            <h2>{device ? 'Freigabegerät anmelden' : 'Zum Online-Banking'}</h2>
+            <h2>{device ? 'Freigabegerät anmelden' : registering ? 'Demokonto erstellen' : 'Zum Online-Banking'}</h2>
             {session?.role ? <p>Melden Sie sich ab oder öffnen Sie diesen Zugang in einem separaten Browserprofil.</p> :
-              <form onSubmit={login}>
-                <label>Anmeldename<input name="username" required autoComplete="username"/></label>
+              <form key={registering ? 'register' : 'login'} onSubmit={login}>
+                {registering && <p className="muted">Verwenden Sie einen erfundenen Anmeldenamen und ein eigenes Demo-Passwort.</p>}
+                <label>Anmeldename
+                  <input name="username" required autoComplete="username"
+                    pattern={registering ? '[A-Za-z0-9][A-Za-z0-9._\\-]{2,19}' : undefined}
+                    title={registering ? '3 bis 20 Zeichen: Buchstaben, Ziffern, Punkt, Unterstrich oder Bindestrich' : undefined}/>
+                </label>
                 <div className="password-field">
                   <label htmlFor="login-password">Passwort</label>
                   <div className="password-input">
                     <input id="login-password" name="password" type={showPassword ? 'text' : 'password'}
-                      required autoComplete="current-password" spellCheck={false} autoCapitalize="none"/>
+                      required autoComplete={registering ? 'new-password' : 'current-password'}
+                      minLength={registering ? 12 : undefined} spellCheck={false} autoCapitalize="none"
+                      aria-describedby={registering ? 'registration-password-hint' : undefined}/>
                     <button type="button" className="password-toggle" aria-controls="login-password"
                       aria-label={showPassword ? 'Passwort ausblenden' : 'Passwort anzeigen'}
                       onClick={() => setShowPassword(visible => !visible)}>
@@ -99,7 +111,13 @@ function App() {
                     </button>
                   </div>
                 </div>
-                <button disabled={!session || busy}>Anmelden</button>
+                {registering && <small id="registration-password-hint">Mindestens 12 Zeichen.</small>}
+                <button disabled={!session || busy}>{registering ? 'Registrieren und anmelden' : 'Anmelden'}</button>
+                {!device && <button type="button" className="secondary" disabled={busy} onClick={() => {
+                  setError('');
+                  setShowPassword(false);
+                  setRegistering(current => !current);
+                }}>{registering ? 'Zur Anmeldung' : 'Demokonto erstellen'}</button>}
               </form>}
           </div>
         </section>}
@@ -142,7 +160,7 @@ function Banking({ session }) {
 
   return <>
     <div className="heading">
-      <div><p className="eyebrow">PRIVATKUNDEN</p><h1>Hallo, Mara.</h1></div>
+      <div><p className="eyebrow">PRIVATKUNDEN</p><h1>Hallo, {session.ownApproval ? session.username : 'Mara'}.</h1></div>
       <button onClick={() => setTab('Überweisen')}>Überweisung starten ↗</button>
     </div>
     <nav aria-label="Banking" className="tabs">
@@ -182,7 +200,8 @@ function Banking({ session }) {
     </>}
     {tab === 'Überweisen' && <OrderForm session={session} remaining={dashboard?.remainingLimit} onSent={() => {
       setTab('Aufträge');
-      setNotice('Auftrag eingereicht. Öffnen Sie das Freigabegerät in einem separaten Browserprofil.');
+      setNotice(session.ownApproval ? 'Auftrag eingereicht. Öffnen Sie das Freigabegerät.'
+        : 'Auftrag eingereicht. Öffnen Sie das Freigabegerät in einem separaten Browserprofil.');
     }}/>}
     {tab === 'Aufträge' && <section className="panel">
       <div className="heading compact"><h2>Zahlungsaufträge</h2><a href="/freigabe" target="_blank" rel="noreferrer">Freigabegerät öffnen ↗</a></div>
@@ -302,7 +321,7 @@ function Device({ session }) {
   }
 
   return <>
-    <div className="heading"><div><p className="eyebrow">SEPARATER DEMO-ZUGANG</p><h1>Push-TAN-Freigabe</h1></div></div>
+    <div className="heading"><div><p className="eyebrow">{session.ownApproval ? 'DEMO-KONTO' : 'SEPARATER DEMO-ZUGANG'}</p><h1>Push-TAN-Freigabe</h1></div></div>
     {notice && <p role="status" className="message ok">{notice}</p>}
     {error && <p role="alert" className="message warning">{error}</p>}
     {!orders.length && <section className="panel">Keine offenen Aufträge.</section>}

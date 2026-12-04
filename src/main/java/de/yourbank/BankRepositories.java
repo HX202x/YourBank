@@ -18,19 +18,19 @@ interface Accounts extends JpaRepository<Account, String> {
 }
 
 interface Payments extends JpaRepository<Payment, UUID> {
-    Optional<Payment> findByRequestKey(UUID requestKey);
-    List<Payment> findTop50ByOrderByCreatedAtDesc();
-    List<Payment> findTop50ByStatusAndExpiresAtAfterOrderByCreatedAtDesc(PaymentStatus status, Instant now);
+    Optional<Payment> findByCustomerAndRequestKey(String customer, UUID requestKey);
+    List<Payment> findTop50ByCustomerOrderByCreatedAtDesc(String customer);
+    List<Payment> findTop50ByCustomerAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(String customer, PaymentStatus status, Instant now);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select p from Payment p where p.id = :id")
-    Optional<Payment> lockById(@Param("id") UUID id);
+    @Query("select p from Payment p where p.id = :id and p.customer = :customer")
+    Optional<Payment> lockById(@Param("id") UUID id, @Param("customer") String customer);
 
     @Query(value = """
         SELECT COALESCE(SUM(cents), 0) FROM payment_order
-        WHERE status = 'BOOKED' AND source_account = 'giro' AND target_account IS NULL AND booked_at >= :since
+        WHERE status = 'BOOKED' AND source_account = :giro AND target_account IS NULL AND booked_at >= :since
         """, nativeQuery = true)
-    long dailyExternalTotal(@Param("since") Instant since);
+    long dailyExternalTotal(@Param("giro") String giro, @Param("since") Instant since);
 }
 
 interface Bookings extends JpaRepository<Booking, UUID> {

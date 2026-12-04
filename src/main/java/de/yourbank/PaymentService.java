@@ -1,5 +1,7 @@
 package de.yourbank;
 
+import static de.yourbank.DemoCustomers.accountId;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
@@ -52,29 +54,31 @@ class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    Dashboard dashboard() {
-        return new Dashboard(accounts.findAll(org.springframework.data.domain.Sort.by("id")).stream()
-            .map(account -> new AccountView(account.id, account.label, account.balance)).toList(), remaining(Instant.now()));
+    Dashboard dashboard(String customer) {
+        return new Dashboard(List.of("giro", "savings").stream().map(id -> {
+            Account account = accounts.findById(accountId(customer, id)).orElseThrow();
+            return new AccountView(id, account.label, account.balance);
+        }).toList(), remaining(customer, Instant.now()));
     }
 
     @Transactional(readOnly = true)
-    List<BookingView> history(String id) {
+    List<BookingView> history(String customer, String id) {
         requireAccount(id);
-        return bookings.findTop200ByAccountIdOrderByBookedAtDescIdDesc(id).stream()
+        return bookings.findTop200ByAccountIdOrderByBookedAtDescIdDesc(accountId(customer, id)).stream()
             .map(item -> new BookingView(item.id, item.paymentId, item.description, item.reference, item.cents, item.bookedAt))
             .toList();
     }
 
     @Transactional(readOnly = true)
-    List<PaymentView> orders(boolean device) {
+    List<PaymentView> orders(String customer, boolean device) {
         Instant now = Instant.now();
-        var rows = device ? payments.findTop50ByStatusAndExpiresAtAfterOrderByCreatedAtDesc(PaymentStatus.PENDING, now)
-            : payments.findTop50ByOrderByCreatedAtDesc();
+        var rows = device ? payments.findTop50ByCustomerAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(customer, PaymentStatus.PENDING, now)
+            : payments.findTop50ByCustomerOrderByCreatedAtDesc(customer);
         return rows.stream().map(row -> view(row, now)).toList();
     }
 
     @Transactional
-    PaymentView prepare(Draft draft) {
+    PaymentView prepare(String customer, Draft draft) {
         requireAccount(draft.from);
         if (draft.requestKey == null || draft.cents <= 0 || draft.cents > 100_000_000) {
             throw new BankException("Bitte geben Sie einen gültigen Betrag und Auftragsschlüssel ein.");
@@ -96,13 +100,15 @@ class PaymentService {
             result = PayeeResult.INTERNAL;
         }
 
-        // All draft requests take the same lock before checking the idempotency key.
-        var locked = accounts.lockInOrder(ACCOUNT_IDS);
+        String sourceAccount = accountId(customer, draft.from);
+        String targetAccount = accountId(customer, target);
+        // All drafts for this customer take the same locks before checking the idempotency key.
+        var locked = accounts.lockInOrder(List.of(accountId(customer, "giro"), accountId(customer, "savings")));
         Instant now = Instant.now();
-        var existing = payments.findByRequestKey(draft.requestKey);
+        var existing = payments.findByCustomerAndRequestKey(customer, draft.requestKey);
         if (existing.isPresent()) {
             Payment payment = existing.get();
-            if (!payment.sourceAccount.equals(draft.from) || !Objects.equals(payment.targetAccount, target)
+            if (!payment.sourceAccount.equals(sourceAccount) || !Objects.equals(payment.targetAccount, targetAccount)
                     || !payment.recipient.equals(recipient) || !payment.iban.equals(iban)
                     || !payment.reference.equals(reference) || payment.cents != draft.cents) {
                 throw new BankException("Dieser Auftragsschlüssel gehört bereits zu einem anderen Auftrag.");
@@ -112,11 +118,12 @@ class PaymentService {
         if (result != PayeeResult.MATCH && result != PayeeResult.INTERNAL && !draft.acknowledged) {
             throw new BankException("Bitte prüfen und bestätigen Sie den Hinweis zur Empfängerüberprüfung.");
         }
-        checkFunds(locked, draft.from, target, draft.cents, now);
+        checkFunds(locked, customer, sourceAccount, targetAccount, draft.cents, now);
         Payment payment = new Payment();
+        payment.customer = customer;
         payment.requestKey = draft.requestKey;
-        payment.sourceAccount = draft.from;
-        payment.targetAccount = target;
+        payment.sourceAccount = sourceAccount;
+        payment.targetAccount = targetAccount;
         payment.recipient = recipient;
         payment.iban = iban;
         payment.reference = reference;
@@ -126,13 +133,13 @@ class PaymentService {
         payment.createdAt = now;
         payment.expiresAt = now.plusSeconds(180);
         Payment saved = payments.save(payment);
-        events.publishEvent(new ApprovalNotifications.OrderReady());
+        events.publishEvent(new ApprovalNotifications.OrderReady(customer));
         return view(saved, now);
     }
 
     @Transactional
-    PaymentView decide(UUID id, boolean approved) {
-        Payment payment = payments.lockById(id).orElseThrow(() -> new BankException("Auftrag nicht gefunden."));
+    PaymentView decide(String customer, UUID id, boolean approved) {
+        Payment payment = payments.lockById(id, customer).orElseThrow(() -> new BankException("Auftrag nicht gefunden."));
         if (payment.status != PaymentStatus.PENDING) return view(payment, Instant.now());
         if (!approved) {
             payment.status = payment.expiresAt.isAfter(Instant.now()) ? PaymentStatus.REJECTED : PaymentStatus.EXPIRED;
@@ -145,7 +152,7 @@ class PaymentService {
             payment.status = PaymentStatus.EXPIRED;
             return view(payment, now);
         }
-        checkFunds(locked, payment.sourceAccount, payment.targetAccount, payment.cents, now);
+        checkFunds(locked, customer, payment.sourceAccount, payment.targetAccount, payment.cents, now);
         payment.status = PaymentStatus.BOOKED;
         payment.bookedAt = now;
         select(locked, payment.sourceAccount).balance -= payment.cents;
@@ -169,14 +176,14 @@ class PaymentService {
         }
     }
 
-    private void checkFunds(List<Account> locked, String source, String target, long cents, Instant now) {
+    private void checkFunds(List<Account> locked, String customer, String source, String target, long cents, Instant now) {
         if (cents > select(locked, source).balance) throw new BankException("Das Guthaben reicht nicht aus.");
-        if (target == null && cents > remaining(now)) throw new BankException("Das verfügbare Tageslimit reicht nicht aus.");
+        if (target == null && cents > remaining(customer, now)) throw new BankException("Das verfügbare Tageslimit reicht nicht aus.");
     }
 
-    private long remaining(Instant now) {
+    private long remaining(String customer, Instant now) {
         var midnight = LocalDate.ofInstant(now, BERLIN).atStartOfDay(BERLIN).toInstant();
-        return Math.max(0, DAILY_LIMIT - payments.dailyExternalTotal(midnight));
+        return Math.max(0, DAILY_LIMIT - payments.dailyExternalTotal(accountId(customer, "giro"), midnight));
     }
 
     private static Account select(List<Account> locked, String id) {
@@ -191,7 +198,11 @@ class PaymentService {
     private static PaymentView view(Payment payment, Instant now) {
         PaymentStatus status = payment.status == PaymentStatus.PENDING && !payment.expiresAt.isAfter(now)
             ? PaymentStatus.EXPIRED : payment.status;
-        return new PaymentView(payment.id, payment.sourceAccount, payment.targetAccount, payment.recipient, payment.iban,
+        return new PaymentView(payment.id, localAccountId(payment.sourceAccount), localAccountId(payment.targetAccount), payment.recipient, payment.iban,
             payment.reference, payment.cents, payment.payeeResult.name(), status.name(), payment.createdAt, payment.expiresAt);
+    }
+
+    private static String localAccountId(String id) {
+        return id == null ? null : id.substring(id.indexOf(':') + 1);
     }
 }

@@ -18,6 +18,7 @@ class Account {
 @Table(name = "payment_order")
 class Payment {
     @Id @GeneratedValue UUID id;
+    String customer;
     UUID requestKey;
     String sourceAccount;
     String targetAccount;

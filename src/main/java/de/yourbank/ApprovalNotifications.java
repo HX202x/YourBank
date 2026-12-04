@@ -9,33 +9,35 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Component
 class ApprovalNotifications {
-    record OrderReady() {}
+    record OrderReady(String customer) {}
+    private record Connection(String customer, SseEmitter emitter) {}
 
-    private final Set<SseEmitter> connections = ConcurrentHashMap.newKeySet();
+    private final Set<Connection> connections = ConcurrentHashMap.newKeySet();
 
-    SseEmitter subscribe() {
+    SseEmitter subscribe(String customer) {
         SseEmitter emitter = new SseEmitter(50_000L);
-        connections.add(emitter);
-        emitter.onCompletion(() -> connections.remove(emitter));
+        Connection connection = new Connection(customer, emitter);
+        connections.add(connection);
+        emitter.onCompletion(() -> connections.remove(connection));
         emitter.onTimeout(() -> {
-            connections.remove(emitter);
+            connections.remove(connection);
             emitter.complete();
         });
-        emitter.onError(error -> connections.remove(emitter));
-        send(emitter);
+        emitter.onError(error -> connections.remove(connection));
+        send(connection);
         return emitter;
     }
 
     @TransactionalEventListener
     void notifyDevice(OrderReady event) {
-        connections.forEach(this::send);
+        connections.stream().filter(connection -> connection.customer().equals(event.customer())).forEach(this::send);
     }
 
-    private void send(SseEmitter emitter) {
+    private void send(Connection connection) {
         try {
-            emitter.send(SseEmitter.event().name("order").data("refresh"));
+            connection.emitter().send(SseEmitter.event().name("order").data("refresh"));
         } catch (IOException | IllegalStateException error) {
-            connections.remove(emitter);
+            connections.remove(connection);
         }
     }
 }
